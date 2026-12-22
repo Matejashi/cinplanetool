@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Anybody can sign in with any e-mail (link or Google, no password).
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function isMaster() { return signedIn() && request.auth.token.email.lower() == 'mateja@cineplanet.tv'; }
+
+    // Own name, projects, notes and dates: only for the person they belong to.
+    match /users/{uid}/{document=**} { allow read, write: if signedIn() && request.auth.uid == uid; }
+
+    // Client cards: anyone with the secret link can open one, nobody can list them.
+    match /shares/{code} {
+      allow get: if true;
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+    match /reminders/{id} {
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && id.matches(request.auth.uid + '_.*');
+    }
+    // Expanded list: everybody sees it, signed-in people add to it, the author or the master removes.
+    match /expanded/{id} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ['lens', 'camera']
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.keys().hasOnly(['kind','name','f','t','fmt','c','cf','sq','mode','fps','w','h','cod','rate','at','by','uid']);
+      allow delete: if isMaster() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+  }
+}
