@@ -816,10 +816,10 @@ const ftype=f=>{const n=(f.name||'').toLowerCase();if(/\.(pdf)$/.test(n))return'
 async function addFiles(pid,list){for(const f of list){if(f.size>50e6){toast(f.name+' is over 50 MB.');continue}
     const id=uid();let entry={id,name:f.name,size:f.size,type:f.type||'',added:Date.now()};
     try{
-      if(ONLINE){const{ST,storage}=FX;const path=`users/${S.uid}/files/${pid}/${id}-${f.name.replace(/[^\w.\- ]+/g,'_')}`;const r=ST.ref(storage,path);
+      if(ONLINE&&window.CP_FIREBASE.files){const{ST,storage}=FX;const path=`users/${S.uid}/files/${pid}/${id}-${f.name.replace(/[^\w.\- ]+/g,'_')}`;const r=ST.ref(storage,path);
         toast('Uploading '+f.name+'…');await ST.uploadBytes(r,f,{contentType:f.type||'application/octet-stream'});entry.path=path;entry.url=await ST.getDownloadURL(r)}
       else{await idbDo('readwrite',s=>s.put(f,id));entry.local=true}
-      const p=S.items[pid];if(!p)return;upd(pid,{files:[...(p.files||[]),entry]},true);renderFiles(pid);toast(f.name+' added')
+      const p=S.items[pid];if(!p)return;upd(pid,{files:[...(p.files||[]),entry]},true);renderFiles(pid);toast(f.name+(entry.local?' saved on this device':' added'))
     }catch(e){console.warn(e);toast(ONLINE?'Upload failed. File storage may not be switched on yet.':'Could not store this file on this device.')}}}
 async function openFile(f){if(f.url){window.open(f.url,'_blank','noopener');return}
   try{const b=await idbDo('readonly',s=>s.get(f.id));if(!b){toast('This file is stored on another device.');return}const u=URL.createObjectURL(b);const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download=f.name;a.click()}setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('Could not open the file.')}}
@@ -843,7 +843,7 @@ async function boot(){
     A.getRedirectResult(auth).catch(()=>{});
     A.onAuthStateChanged(auth,u=>{unsubs.forEach(f=>f());unsubs=[];for(const c in shareSubs){shareSubs[c]();delete shareSubs[c]}
       if(!u){S.uid=null;S.profile=null;S.items={};S.links={};S.shared={};showGate();chip();CP.redraw();return}
-      S.uid=u.uid;S.gUser=u;
+      S.uid=u.uid;S.gUser=u;checkMaster(u);
       gateMsg('Loading your planner…');listen()});
   }catch(e){console.warn(e);gateMsg('Could not reach the sign-in service. Check your connection and reload.')}
 }
@@ -876,10 +876,13 @@ function listen(){const{F,db}=FX;let gp=false,gi=false;
 
 /* ---------------- everybody who signs in can use everything; the master can also tidy the expanded list ---------------- */
 const lc=e=>String(e||'').trim().toLowerCase();
-const role=()=>MODE==='local'||lc(S.gUser?.email)===lc(MASTER_EMAIL)?'master':'member',canManage=()=>role()==='master';
+/* a second master address, kept as a fingerprint because this file is public */
+const MASTER2='71c86e6fbb372213a05924846b6dcb49f13a97c62f8b122b7920e664b102a078';
+async function checkMaster(u){S.master2=false;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(lc(u.email)));S.master2=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===MASTER2;if(S.master2)CP.redraw()}catch(e){}}
+const role=()=>MODE==='local'||S.master2||lc(S.gUser?.email)===lc(MASTER_EMAIL)?'master':'member',canManage=()=>role()==='master';
 
 let started=false;
-function start(){if(!started){started=true;tick()}refresh();doDraft();if(pendingCode)acceptInvite()}
+function start(){if(!started){started=true;tick()}bringLocal();refresh();doDraft();if(pendingCode)acceptInvite()}
 function refresh(){if(!S.profile)return;norm(S.profile);applyTheme();renderUser();softRefresh()}
 function softRefresh(){if(!S.profile)return;if(S.active&&!exists(S.active))S.active=null;renderProjects();renderMarkFor();renderColors();renderCalc(!$('calcCard').contains(document.activeElement));renderCal();refreshOpenModal()}
 const exists=id=>id.startsWith('L:')?!!S.links[id.slice(2)]:!!proj(id);
@@ -943,6 +946,9 @@ async function saveX(d){d={...d,at:Date.now(),by:S.profile?.name||'',uid:S.uid||
   if(!ONLINE){try{XD=xLoad();XD[id]=d;localStorage.setItem(XK,JSON.stringify(XD))}catch(e){toast('This device is out of space for saving.');return false}CP.setExpanded(XD);CP.pick(id,d);toast(d.name+' added to the expanded list');return true}
   if(!S.uid||!S.profile){draft=d;try{localStorage.setItem('cp_draft',JSON.stringify(d))}catch(e){}closeModal();toast('Add your e-mail first. Your entry is kept and added right after.');CP.go(true);return false}
   try{await FX.F.setDoc(FX.F.doc(FX.db,'expanded',id),d);CP.pick(id,d);toast(d.name+' added to the expanded list');return true}catch(e){console.warn(e);toast('Could not save. Check your connection.');return false}}
+/* what was saved on this device before accounts existed moves into the account at the first sign-in */
+function bringLocal(){if(!ONLINE||!S.uid)return;try{const o=JSON.parse(localStorage.getItem(LKEY)||'null');if(o){localStorage.setItem(LKEY+'_moved',JSON.stringify(o));localStorage.removeItem(LKEY);let n=0;for(const[id,v]of Object.entries(o.items||{}))if(!S.items[id]){if(v.kind==='project'){n++}S.items[id]=v;wItem(id,v)}const P=o.profile;if(P&&P.pattern){S.profile.pattern=P.pattern;if(P.calc)S.profile.calc=normCalc(P.calc);saveProfile(true)}if(n)toast(n+' project'+(n>1?'s':'')+' from this device saved in your account.')}
+  const x=xLoad();localStorage.removeItem(XK);for(const[id,d]of Object.entries(x))FX.F.setDoc(FX.F.doc(FX.db,'expanded',id),{...d,by:S.profile.name||'',uid:S.uid}).catch(()=>{})}catch(e){console.warn(e)}}
 function doDraft(){if(!S.profile)return;try{draft=draft||JSON.parse(localStorage.getItem('cp_draft')||'null');localStorage.removeItem('cp_draft')}catch(e){}if(!draft)return;const d=draft;draft=null;CP.go(false);saveX(d)}
 const CAMRE=/^(red|arri|alexa|amira|sony|venice|burano|fx\d+|blackmagic|ursa|pyxis|komodo|raptor|nikon z|canon (c\d+|eos|r\d+)|panasonic|lumix|kinefinity|mavo|gopro|dji|phantom|freefly|z cam|fuji(film)? (x|gfx|eterna))\b/i,num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?n:null};
 CP.add=(text='')=>{text=text.trim();const m=text.match(/^(.*?)[\s,]+(\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?)\s*(?:mm)?(?:\s+t\s*([\d.,]+))?$/i);
