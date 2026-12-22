@@ -776,9 +776,11 @@ let FX=null,unsubs=[];const shareSubs={};
 const LKEY='sched_local_v1';
 const local={load(){try{const v=JSON.parse(localStorage.getItem(LKEY)||'null');if(v){S.profile=v.profile;S.items=v.items||{}}}catch(e){}},
   save(){try{localStorage.setItem(LKEY,JSON.stringify({profile:S.profile,items:S.items}))}catch(e){toast('This device is out of space for saving.')}}};
-let warned=false;const fail=e=>{console.warn(e);if(!warned){warned=true;toast('Could not save — check your connection.')}};
+const fail=e=>{console.warn(e);toast('Not saved in your account'+(e&&e.code?' ('+e.code+')':'')+'. Check your connection.')};
+let waitN=0,waitT=null;function track(p){waitN++;clearTimeout(waitT);waitT=setTimeout(()=>{if(waitN>0)toast('Not saved in your account yet: no connection. Keep this page open, or switch off the ad blocker for it.')},8000);
+  p.then(()=>{waitN--;if(waitN<=0)clearTimeout(waitT)},e=>{waitN--;fail(e)})}
 function wProfile(){if(!ONLINE)return local.save();const{F,db}=FX;F.setDoc(F.doc(db,'users',S.uid),S.profile).catch(fail)}
-function wItem(id,obj){if(!ONLINE)return local.save();const{F,db}=FX;const r=F.doc(db,'users',S.uid,'items',id);(obj==null?F.deleteDoc(r):F.setDoc(r,obj)).catch(fail)}
+function wItem(id,obj){if(!ONLINE)return local.save();const{F,db}=FX;const r=F.doc(db,'users',S.uid,'items',id);track(obj==null?F.deleteDoc(r):F.setDoc(r,obj))}
 function wReminder(pid,p){if(MODE!=='fb')return;const{F,db}=FX;const r=F.doc(db,'reminders',S.uid+'_'+pid);
   if(p&&p.reminder?.date&&!p.reminder.done)F.setDoc(r,{uid:S.uid,pid,date:p.reminder.date,sent:false}).catch(()=>{});else F.deleteDoc(r).catch(()=>{})}
 const debT={},pend={};
@@ -846,7 +848,7 @@ async function boot(){
     A.onAuthStateChanged(auth,u=>{unsubs.forEach(f=>f());unsubs=[];for(const c in shareSubs){shareSubs[c]();delete shareSubs[c]}
       if(!u){S.uid=null;S.profile=null;S.items={};S.links={};S.shared={};showGate();chip();CP.redraw();return}
       S.uid=u.uid;S.gUser=u;checkMaster(u);
-      gateMsg('Loading your planner…');listen()});
+      gateMsg('Loading your planner…');setTimeout(()=>{if(S.uid===u.uid&&!S.profile&&!$('gate').hidden)gateMsg('Your account can’t be reached from this browser. Check the internet, switch off the ad blocker for this page, then refresh.')},12000);listen()});
   }catch(e){console.warn(e);gateMsg('Could not reach the sign-in service. Check your connection and reload.')}
 }
 function gateMsg(t){$('gate').hidden=false;$('gateIn').innerHTML=`<div class="gl">${LOGO()}</div><p>${esc(t)}</p>`}
@@ -1165,6 +1167,7 @@ function addMark(lo,hi,noCalc){if(S.kind){addKind(S.kind,lo,hi);return}const p=S
   putItem('m_'+uid(),{kind:'mark',start:lo,end:hi,color:S.color,project:p,created:Date.now()});
   if(!noCalc&&$('cLink').checked){const x=ctx();x.calc.start=lo;x.calc.end=hi;saveCtx(x);renderCalc(true)}}
 function eraseRange(lo,hi,only){if(S.kind&&only===undefined){cutKind(S.kind,lo,hi);return}
+  if($('cLink').checked){const x=ctx(),C=x.calc;if(!x.ro&&C.start&&C.end&&lo<=C.end&&hi>=C.start){if(lo<=C.start&&hi>=C.end){C.start=C.end=null}else if(lo<=C.start)C.start=addD(hi,1);else if(hi>=C.end)C.end=addD(lo,-1);saveCtx(x);renderCalc(true)}}
   marks().forEach(m=>{if(only!==undefined&&(m.project||null)!==only)return;if(m.end<lo||m.start>hi)return;
     const{id,...v}=m;if(m.start<lo)putItem(id,{...v,end:addD(lo,-1)});else putItem(id,null);if(m.end>hi)putItem('m_'+uid(),{...v,start:addD(hi,1),created:Date.now()})})}
 
