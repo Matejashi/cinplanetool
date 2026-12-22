@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cineplanet Lens Tool</title>
+<meta name="description" content="Cineplanet Lens Tool: lens coverage on every camera, close focus and recording time.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lens Tool">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito+Sans:wght@400;600;700&family=Chakra+Petch:wght@600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#a7987f;--panel:#f6f0e7;--line:#dccfbd;--ink:#3b372f;--soft-ink:#6f6658;--brand:#ec4403;--btxt:#fff;--bad:#b3261e;--ok:#4d6b38;--field:#fffdf9;--hf:'Fraunces',Georgia,serif;--bf:'Nunito Sans',system-ui,sans-serif;--r:18px;--cr:12px;--shadow:0 8px 30px rgba(60,45,20,.16);color-scheme:light}
+body.focus{--bg:#050b08;--panel:#08140f;--line:#24503e;--ink:#cdf7de;--soft-ink:#85bb9f;--brand:#62e6a1;--btxt:#04130b;--bad:#ff6a55;--ok:#62e6a1;--field:#050e0a;--hf:'Chakra Petch',sans-serif;--bf:'Share Tech Mono',monospace;--r:0px;--cr:0px;--shadow:0 0 34px rgba(60,220,140,.07);color-scheme:dark}
+body.xmas{--bg:#27304a;--panel:rgba(24,30,47,.93);--line:#46506c;--ink:#f7efe2;--soft-ink:#b9bccb;--brand:#ffbd78;--btxt:#2b1c0e;--bad:#ff9480;--ok:#a6d3b0;--field:#121727;--hf:'Marcellus',Georgia,serif;--bf:'Nunito Sans',system-ui,sans-serif;--r:16px;--cr:10px;--shadow:0 18px 44px rgba(8,10,22,.4);color-scheme:dark}
+*{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--soft-ink) 55%,transparent) transparent}
+html{height:100%}body{min-height:100%}body{zoom:var(--k,1)}#wrap{display:flex;flex-direction:column;height:calc(100dvh / var(--k,1) - 66px);min-height:790px}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.4 var(--bf);transition:background .6s,color .6s}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+h2{font:600 20px/1.1 var(--hf);margin:0 0 10px}body.focus h2{font-size:17px;letter-spacing:.06em;color:var(--brand)}
+.lbl{font-size:13px;color:var(--soft-ink);display:block;margin:0 0 3px}
+input[type=text],input[type=number],select{width:100%;font-size:16px;background:var(--field);border:1px solid var(--line);border-radius:var(--cr);padding:6px 10px;min-height:42px}
+input[type=range]{width:100%;accent-color:var(--brand);height:28px;margin:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:var(--cr);overflow:hidden}
+.seg button{flex:1;min-height:40px;padding:0 8px;border:0;background:transparent;font-size:14px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--panel)}body.focus .seg button.on{background:var(--brand);color:var(--btxt)}
+.muted{color:var(--soft-ink);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#tex{position:fixed;inset:0;z-index:-1;pointer-events:none}
+header{flex:none;width:100%;max-width:1960px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:8px 24px 2px}
+#name{justify-self:start;background:var(--panel);border:1.5px solid var(--brand);border-radius:var(--cr);padding:9px 16px;font:600 19px/1.2 var(--hf);margin:0;color:var(--brand);box-shadow:var(--shadow)}
+body.focus #name{font-size:15px;text-shadow:0 0 14px rgba(98,230,161,.6)}
+#tag button{display:block;margin:0 0 4px auto;min-height:44px;padding:0 16px;border-radius:var(--cr);border:1.5px solid var(--brand);background:var(--panel);color:var(--brand);font-weight:700}
+dialog{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);padding:20px;width:min(680px,calc(100vw - 24px));max-height:88dvh;overflow:auto}dialog::backdrop{background:rgba(20,14,6,.6)}dialog h3{font:700 16px/1.3 var(--bf);margin:16px 0 4px}dialog ul{margin:0;padding-left:20px}dialog li{margin:4px 0}dialog p{margin:4px 0}dialog a{color:var(--brand);font-weight:700}.eq{font-variant-numeric:tabular-nums;font-weight:700;background:var(--field);border:1px solid var(--line);border-radius:var(--cr);padding:8px 12px;overflow-wrap:anywhere}.tw{overflow-x:auto}dialog table{border-collapse:collapse;width:100%;font-size:14px}dialog th,dialog td{text-align:start;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}dialog button{min-height:44px;padding:0 18px;border:0;border-radius:var(--cr);background:var(--brand);color:var(--btxt);font-weight:700;margin-top:16px}
+#tag{justify-self:end;font-size:13px;color:#2e281d;text-align:end}body.focus #tag{color:var(--soft-ink)}
+.brand{display:flex;align-items:center;gap:8px}
+#logo{width:64px;aspect-ratio:1;color:var(--brand)}#logo svg,#logo img{width:100%;height:100%;display:block}#logo path{fill:currentColor}
+body.focus #logo{filter:drop-shadow(0 0 10px rgba(98,230,161,.7))}
+#clockBox{position:relative;padding:2px 14px;border-radius:12px;cursor:pointer;border:1.5px solid transparent;text-align:center}
+#clockBox:hover,#clockBox.open{border-color:var(--brand)}
+#clock{font:600 30px/1.05 var(--hf);color:var(--brand);font-variant-numeric:tabular-nums}
+#date{font-size:13px;color:#fff4e6}body.focus #date{color:#a9e8c5}
+body.focus #clock{text-shadow:0 0 14px rgba(98,230,161,.6)}
+#mm{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding-top:6px;display:none;z-index:30}
+#clockBox:hover #mm,#clockBox.open #mm{display:block}
+#mm div{display:flex;gap:8px;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:var(--shadow);width:252px;flex-wrap:wrap}
+#mm button{flex:1;min-height:46px;border-radius:10px;font-weight:700;letter-spacing:.08em;border:1px solid}
+#mm [data-m=xmas]{font-family:'Marcellus',serif;background:#27304a;color:#ffcf9b;border-color:#ffbd78;letter-spacing:0}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none}body.xmas #snow{display:block}
+header{position:relative;z-index:3}body.xmas #logo,body.xmas #clock{color:#fff0d8}body.xmas #clock{text-shadow:0 1px 12px rgba(30,20,30,.8);font-weight:400}body.xmas #date,body.xmas #tag{color:#fff;text-shadow:0 1px 6px rgba(20,20,35,.9)}body.xmas #logo{filter:drop-shadow(0 1px 8px rgba(30,20,30,.7))}body.xmas #tag button{text-shadow:none}
+body.xmas .card{border-color:rgba(255,255,255,.14)}body.xmas .seg button.on{background:var(--brand);color:var(--btxt)}body.xmas #stage{background:#0d1120}body.xmas :is(h2,#dcb,#big b,#verdict strong){font-weight:400}#big{flex:none}
+body.focus::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:40;background:repeating-linear-gradient(rgba(0,0,0,.2) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.45))}
+body.focus .card{border-color:transparent;background-image:linear-gradient(var(--brand),var(--brand)),linear-gradient(var(--brand),var(--brand)),linear-gradient(var(--brand),var(--brand)),linear-gradient(var(--brand),var(--brand)),linear-gradient(var(--brand),var(--brand)),linear-gradient(var(--brand),var(--brand)),linear-gradient(var(--brand),var(--brand)),linear-gradient(var(--brand),var(--brand));background-repeat:no-repeat;background-size:22px 2px,2px 22px;background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%;box-shadow:inset 0 0 0 1px var(--line),var(--shadow)}
+body.focus .sc{filter:url(#nv)}body.focus #big{background:repeating-linear-gradient(90deg,rgba(98,230,161,.20) 0 5px,rgba(98,230,161,.12) 5px 7px);color:var(--brand);border:1px solid var(--brand)}body.focus #big b{text-shadow:0 0 18px rgba(98,230,161,.55)}
+#radar{visibility:hidden}body.focus #radar{visibility:visible;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--soft-ink)}header>.brand{grid-column:2}#tag{grid-column:3}#radar{grid-column:1;grid-row:1}#radar svg{width:130px;height:76px;flex:none}#radar b{color:var(--ink);font-weight:400}
+@media(prefers-reduced-motion:no-preference){#swp{animation:sw 4s linear infinite}}@keyframes sw{from{transform:rotate(-90deg)}to{transform:rotate(90deg)}}
+#dcc{width:calc(100% - 48px);max-width:1912px;margin:0 auto 20px;overflow:visible}#dcb{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin:-14px 0;padding:0 4px;border:0;background:transparent;font:600 20px/1.1 var(--hf);color:var(--brand);text-align:start}#dcb span{font:400 14px/1.3 var(--bf);color:var(--soft-ink)}
+#dcb::after{content:'Open';flex:none;font:700 14px/1 var(--bf);border:1px solid var(--brand);border-radius:99px;padding:8px 14px}#dcb[aria-expanded=true]::after{content:'Close'}#dcb span{flex:1;text-align:end}body.focus #dcb::after{border-radius:0}#dcx .hd h2{font:600 20px/1.2 var(--hf);margin:0;color:var(--brand)}#dcx .hd p{margin:2px 0 0;color:var(--soft-ink)}#dcx .hd:first-child{border-top:0;padding-top:0}#dcx .nb{border-top:0;padding-top:0;margin-top:-8px}#dcx .w ul.wo{columns:2 380px;padding:0;list-style:none}#dcx .wo li{break-inside:avoid;margin:0 0 10px;padding-left:22px;position:relative;font-size:15px;line-height:1.45}#dcx .wo li::before{content:'!';position:absolute;left:0;top:1px;width:15px;height:15px;border-radius:50%;background:var(--brand);color:var(--btxt);font:800 11px/15px var(--bf);text-align:center}#dcx p{line-height:1.5}#dcx{margin-top:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 30px}#dcx[hidden]{display:none}#dcx h3{font:700 16px/1.3 var(--bf);margin:0 0 5px}#dcx p{margin:5px 0 0;font-size:14px}#dcx a{color:var(--brand);font-weight:700}#dcx ul{margin:0;padding-left:18px}#dcx li{margin:4px 0}#dcx .w ul{columns:3 300px;column-gap:30px}body.focus #mm div,body.focus #mm button,body.focus #clockBox{border-radius:0}#dcx table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}#dcx th,#dcx td{text-align:start;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}#dcx .me td{font-weight:700;color:var(--brand);background:var(--field)}#dcx .w{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
+#mm [data-m=chill]{font-family:Fraunces,serif;background:#e9dfcf;color:#4a4436;border-color:#d6c8b2}
+#mm [data-m=focus]{font-family:'Chakra Petch',sans-serif;background:#050b08;color:#62e6a1;border-color:#62e6a1}
+#mm .on{box-shadow:0 0 0 2px var(--brand)}
+</style>
+<div id="tex" aria-hidden="true"></div><canvas id="snow" aria-hidden="true"></canvas>
+<div id="wrap">
+<header>
+ <div id="radar" aria-hidden="true"></div>
+ <div class="brand"><div id="logo" role="img" aria-label="Cineplanet"></div>
+  <div id="clockBox" tabindex="0" role="button" aria-haspopup="true" aria-label="Clock. Choose CHILL, FOCUS or Christmas mode"><div id="clock">--:--:--</div><div id="date">&nbsp;</div>
+   <div id="mm"><div><button data-m="chill">CHILL</button><button data-m="focus">FOCUS</button><button data-m="xmas" style="flex-basis:100%">Christmas</button></div></div></div></div>
+ <div id="hr"><div id="tag"></div><button type="button" id="fs" hidden>Full screen</button></div>
+</header>
+<style>
+main{flex:1;min-height:0;width:100%;max-width:1960px;margin:0 auto;display:grid;grid-template-columns:clamp(280px,18vw,330px) minmax(0,1fr) clamp(280px,18vw,330px);grid-template-rows:minmax(0,1fr);gap:20px;padding:8px 24px 20px}
+#lensCard .seg{margin-bottom:8px;flex:none}#q{flex:none}
+#list{flex:1;min-height:0;overflow:auto;margin-top:8px}
+#list h3{font:600 14px/1.2 var(--bf);margin:12px 0 6px;color:var(--soft-ink)}
+.fl{display:flex;flex-wrap:wrap;gap:6px}
+.fl button{min-height:40px;min-width:48px;padding:0 9px;border:1px solid var(--line);border-radius:var(--cr);background:var(--field);font-weight:700;font-variant-numeric:tabular-nums}
+.fl button:hover{border-color:var(--brand)}.fl button.on{background:var(--brand);border-color:var(--brand);color:var(--btxt)}
+#zoom{flex:none;border-top:1px solid var(--line);padding-top:8px;margin-top:8px}#zoom[hidden]{display:none}
+#zoom b,#rail b{font-variant-numeric:tabular-nums}
+</style>
+<main>
+<section class="card" id="lensCard">
+ <h2>Lenses</h2>
+ <div class="seg" id="src" role="group" aria-label="Lens list"><button data-s="cp">Cineplanet</button><button data-s="all">All lenses</button></div>
+ <div class="two" style="flex:none;margin-bottom:8px"><select id="lt" aria-label="Lens type"><option value="">All types</option><option value="s">Spherical primes</option><option value="a">Anamorphic</option><option value="z">Zooms</option></select><select id="mkr" aria-label="Lens maker"></select></div>
+ <input type="text" id="q" placeholder="Search, e.g. Signature 35" aria-label="Search lenses">
+ <div id="list"></div>
+ <div id="zoom" hidden><label class="lbl" for="zf">Zoom lens set to <b id="zv"></b></label><input type="range" id="zf" step="1"><div class="muted" style="display:flex;justify-content:space-between"><span id="z0"></span><span id="z1"></span></div></div>
+</section>
+<style>
+#mid{gap:8px;overflow:auto}#mid>*{flex-shrink:0}@media(min-width:901px){#srcl{display:none}#verdict strong{font-size:20px!important}#rail{padding-top:6px}}@media(min-width:901px) and (max-width:1180px){#big b{font-size:34px!important}}
+#pick{display:grid;grid-template-columns:1fr 1.5fr .7fr;gap:8px;flex:none}#mkr2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;flex:none}#mks{flex:0 1 380px}#mks button{white-space:nowrap}#mi{flex:1 1 260px;font-size:14px;line-height:1.35}#mi button,#tl button{border:0;background:transparent;color:var(--brand);font-weight:700;padding:6px 0;margin-left:8px;text-decoration:underline;text-underline-offset:3px}#tl button{color:inherit;display:block;margin:0;min-height:36px}
+#stage{flex:1 0 310px;min-height:310px;display:grid;grid-template-columns:1fr 1fr;gap:0;background:#17140f;border-radius:var(--cr);overflow:hidden;color:#f4ece0}
+body.focus #stage{background:#030506;box-shadow:0 0 0 1px var(--line)}
+.v{display:flex;flex-direction:column;min-height:0;padding:10px 12px}
+.v svg{flex:1;min-height:0;width:100%}
+#sb{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding-top:4px}#sb svg{order:-1;flex:1;min-height:0}#key{flex:none;display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px;line-height:1.4;color:#cfc4b3}#key i{display:inline-block;width:16px;height:3px;margin-right:6px;vertical-align:middle}
+.v p{flex:none;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#cfc4b3;flex-wrap:wrap}.v p b{color:#fff;font-weight:700}
+#verdict{flex:none;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+#verdict strong{font:600 22px/1.1 var(--hf)}body.focus #verdict strong{font-size:16px}
+#verdict .good{color:var(--ok)}#verdict .badt{color:var(--bad)}
+#cams{display:flex;gap:8px;flex:none;overflow-x:auto;padding:2px 2px 6px}#cams button{flex:0 0 184px}
+#cams button{display:grid;grid-template-columns:46px 1fr;gap:8px;align-items:center;text-align:start;border:1px solid var(--line);border-radius:var(--cr);background:var(--field);padding:5px 8px;min-height:52px;font-size:13px;font-weight:700;line-height:1.2}
+#cams button.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}#cams svg{width:46px;height:40px}#cams small{display:block;font-weight:600;font-size:13px}
+#rail{flex:none;border-top:1px solid var(--line);padding-top:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 24px;align-items:center}@media(min-width:901px){#rail>:first-child{grid-area:1/1}#facts{grid-area:2/1;max-width:380px}#bar{grid-area:1/2!important}#dist{grid-area:2/2!important}}
+#dio button{min-width:44px}
+#srcl{grid-column:1/-1;margin:0}#srcl a{color:var(--brand);font-weight:700}#srcl.old{color:var(--bad)}
+#facts{display:flex;gap:4px 20px;flex-wrap:wrap}
+#bar{grid-column:1/-1;position:relative;height:44px;margin:0 14px}
+#bar i{position:absolute;height:8px;border-radius:4px;top:4px;background:color-mix(in srgb,var(--soft-ink) 45%,transparent)}
+#bar i.d{top:14px;background:var(--brand)}
+#bar u{position:absolute;top:26px;transform:translateX(-50%);font-size:13px;text-decoration:none;color:var(--soft-ink)}
+#bar em{position:absolute;top:-1px;width:3px;height:27px;margin-left:-1px;background:var(--ink);border-radius:2px}
+#dist{grid-column:1/-1}
+</style>
+<section class="card show" id="mid">
+ <div id="pick">
+  <div><label class="lbl" for="cam">Camera</label><select id="cam"></select></div>
+  <div><label class="lbl" for="mode">Shooting mode</label><select id="mode"></select></div>
+  <div><label class="lbl" for="asp">Frame lines</label><select id="asp"></select></div>
+ </div>
+ <div id="mkr2"><div class="seg" id="mks" role="group" aria-label="Kind of shooting mode"><button data-k="all">All modes</button><button data-k="ana">Anamorphic</button><button data-k="hs">High speed</button></div><span id="mi"></span></div>
+ <div id="stage">
+  <div class="v"><p><b>Image circle on the sensor</b><span id="c1"></span></p><div id="sb"><div id="key"></div><svg id="sv" viewBox="-28 -25 56 50" role="img" aria-label="Lens image circle over the sensor"></svg></div></div>
+  <div class="v"><p><b>Camera view</b><span id="c2"></span></p><svg id="cv" role="img" aria-label="Framed picture"></svg></div>
+ </div>
+ <div id="verdict"></div>
+ <div id="cams" aria-label="This lens on every camera"></div>
+ <div id="rail">
+  <div><span class="lbl">Diopter</span><div class="seg" id="dio" role="group" aria-label="Diopter"></div></div>
+  <div id="facts"></div>
+  <div id="bar" aria-hidden="true"></div>
+  <p class="muted" id="srcl"></p>
+  <label id="dist"><span class="lbl">Subject distance from sensor <b id="dv"></b></span><input type="range" id="ds" min="0" max="1000"></label>
+ </div>
+</section>
+<style>
+#rec{overflow:auto;gap:9px}#rec h2{margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#big{background:var(--brand);color:var(--btxt);border-radius:var(--cr);padding:12px 14px;margin-top:2px}
+#big b{display:block;font:600 42px/1 var(--hf);font-variant-numeric:tabular-nums}body.focus #big b{font-size:32px}
+#rows{margin:0;display:grid;grid-template-columns:1fr auto}
+#rows>*{border-top:1px solid var(--line);padding:6px 0;margin:0}#rows dd{font-weight:700;font-variant-numeric:tabular-nums;text-align:end}
+#tabs{display:none}
+@media(max-width:1180px){main{grid-template-columns:240px minmax(0,1fr) 260px;gap:12px;padding-inline:14px}#tag{font-size:13px}#tag>span{display:none}}
+@media(max-width:900px){
+ header{padding:8px 12px 0;grid-template-columns:auto 1fr;gap:6px}header>div:first-child{display:none}.brand{justify-content:flex-start;gap:4px}#tag button{font-size:13px;padding:0 10px;margin:0}#logo{width:44px}#clockBox{padding:0 6px}#clock{font-size:20px}#date{white-space:nowrap;font-size:13px;letter-spacing:-.04em}#name{font-size:14px;padding:8px 10px}body.focus #name{font-size:13px;max-width:125px}
+ #wrap{height:100dvh;min-height:0}#dcc{display:none;position:fixed;inset:62px 10px 66px;width:auto;margin:0;overflow:auto;z-index:2}#dcc.show{display:flex}#dcb{flex:none;flex-direction:column;align-items:flex-start;gap:2px;margin:0}#dcb::after{display:none}#dcb span{text-align:start}#dcx{grid-template-columns:1fr;margin-top:12px}#radar,body.focus #radar{display:none}header>.brand,#tag{grid-column:auto}main{display:block;padding:8px 10px 66px}main>.card{display:none;height:100%}main>.card.show{display:flex}
+ #mid{overflow:auto}#mid>*{flex:none}#stage{height:330px}#pick,#mkr2{order:-2}#stage{min-height:0;flex:none}#verdict{order:-1}#bar u:nth-of-type(1){display:none}#tabs button{font-size:14px;line-height:1.15;padding:0 4px}#dcx .tw thead{display:none}#dcx .tw tr{display:block;padding:8px 10px;border:1px solid var(--line);border-radius:var(--cr);margin-bottom:8px}#dcx .tw td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;background:none!important}#dcx .tw td::before{content:attr(data-l);color:var(--soft-ink);font-weight:400}#dcx .tw td:first-child{font-weight:700}
+ #tabs{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);height:58px;z-index:20}
+ #tabs button{border:0;background:transparent;font-weight:700;color:var(--soft-ink)}#tabs .on{color:var(--brand);box-shadow:inset 0 3px var(--brand)}}
+@media(min-width:901px) and (max-height:960px){#mid{gap:5px;padding-top:10px;padding-bottom:8px}#mks button{min-height:32px;padding-block:4px}#mi button{padding:2px 0}#pick select{min-height:36px;padding-block:5px}#cams{padding-bottom:2px;scrollbar-width:none}#cams::-webkit-scrollbar{display:none}#cams button{min-height:44px;padding-block:3px}#cams svg{height:34px}#rail{padding-top:4px;gap:0 24px}#verdict strong{font-size:18px!important}.v{padding:7px 12px}}
+@media(max-width:560px){#mks{flex:1 1 100%}#mks button{font-size:13px;padding-inline:2px;letter-spacing:-.01em}#pick{grid-template-columns:1fr 1fr}#pick>:nth-child(2){grid-column:1/-1;grid-row:2}#stage{grid-template-columns:1fr;height:auto;grid-template-rows:275px 215px}#rail{grid-template-columns:1fr}}
+#hr{display:flex;align-items:center;justify-content:flex-end;gap:14px}#fs{flex:none;min-height:38px;padding:0 16px;border:1px solid currentColor;border-radius:99px;background:transparent;color:inherit;font:700 14px/1 var(--bf)}#fs[hidden]{display:none}body.xmas #fs{color:#fff;background:rgba(20,24,40,.45)}body.focus #fs{border-radius:0}
+#cnote{display:none}#list,#dcx,#rec,#mid{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+/* desktop: one screen, nothing scrolls except the lens list and the open Double check panel */
+@media(min-width:901px){html,body{height:100%;overflow:hidden}#wrap{height:calc(100dvh / var(--k,1) - 56px);min-height:0}main{padding-bottom:10px}#stage{flex:1 1 200px;min-height:180px}
+#dcc{position:fixed;z-index:12;inset:auto 24px 8px;width:auto;margin:0 auto}#dcc.open{inset:10px 24px;box-shadow:0 0 0 100vmax rgba(8,8,14,.6)}#dcc.open #dcb{flex:none}#dcc.open #dcx{flex:1;min-height:0;overflow:auto;padding-right:12px;align-content:start}body.xmas #dcc.open{background:#161c2e;backdrop-filter:none}body.focus #dcc.open{background:#06100c}}
+@media(min-width:561px) and (max-width:900px){#mid{gap:6px}#stage{flex:1 1 230px;height:auto;min-height:190px}#cams{scrollbar-width:none;padding-bottom:2px}#cams button{min-height:46px;padding-block:3px}#cams svg{height:34px}#rail{padding-top:4px}#mks button{min-height:36px}#pick select{min-height:38px;padding-block:5px}}
+@media(min-width:901px) and (max-height:760px){#rec{gap:5px}#rows>*{padding:4px 0}#big{padding:8px 14px}}
+@media(max-width:900px){html,body{overflow:hidden}#tag{display:none}}
+</style>
+<section class="card" id="rec">
+ <h2>Recording time</h2>
+ <div><label class="lbl" for="cod">Recording format</label><select id="cod"></select></div>
+ <div id="cusW" hidden><label class="lbl" for="cus">Data rate at 24 fps, Mb/s</label><input type="number" id="cus" min="1"></div>
+ <div class="two"><div><label class="lbl" for="fps">Frame rate</label><input type="number" id="fps" min="1" max="3000" step="any"></div>
+ <div><label class="lbl" for="num">Cards</label><input type="number" id="num" min="1" max="99"></div></div>
+ <div><label class="lbl" for="gb">Card size</label><select id="gb"></select></div>
+ <div id="big"><b id="tm"></b><span id="tl"></span></div>
+ <dl id="rows"></dl>
+ <div><label class="lbl" for="need">Material you plan to shoot, hours</label><input type="number" id="need" min="0" step=".5"></div>
+ <div id="needo"></div>
+ <p class="muted" id="cnote" style="margin:0"></p>
+</section>
+</main>
+</div>
+<section class="card" id="dcc"><button type="button" id="dcb" aria-expanded="false" aria-controls="dcx">Double check!<span id="dcs"></span></button><div id="dcx" hidden></div></section>
+<script type="application/json" id="dxt">[["The mount is not checked", "The tool compares sizes only. Make sure the lens fits the camera mount or an adapter, and that nothing at the back of the lens touches the sensor or filter."], ["The edge is never sharp", "A circle fades out. The published figure is where the maker still accepts the picture, so two lenses with the same number can look different in the corners."], ["Iris and focus change the circle", "Wide open the corners are darker. Focusing closer usually makes the circle a little bigger, so infinity is the hardest test."], ["Stabilisation needs room", "A moving sensor needs a bigger circle. Turn stabilisation off if coverage is tight."], ["Extenders and adapters", "A 1.4x extender makes the circle about 1.4 times bigger and loses one stop. A speed booster makes it smaller. The tool counts neither."], ["The card must be fast enough", "A big card is not always a fast card. Use the cards the camera maker lists, above all for RAW and high speed."], ["Always leave a reserve", "Many short takes, sound, proxies and stopping early all cost space. Plan with about 10% less than the time shown."], ["When it really matters, test", "A calculation is not a camera test. Put the lens on the camera at prep and look at the corners against a white wall."]]</script>
+<dialog id="dlg" aria-labelledby="dh"></dialog>
+<nav id="tabs"><button data-v="lensCard">Lenses</button><button data-v="mid" class="on">Coverage</button><button data-v="rec">Recording</button><button data-v="dcc">Double check!</button></nav>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* All lens and camera figures live in data.json; this page holds no figures of its own.
+ f: focal or [min,max]; cf: close focus m from sensor; c: image circle mm; L: approx. sensor-to-front length m */
+let LENSES=[],CAMS=[],DATA={};
+const ASP=[['None',0],['2.39 : 1',2.39],['2 : 1',2],['1.85 : 1',1.85],['16 : 9',16/9],['4 : 3',4/3],['9 : 16',9/16]],DIO=[0,.5,1,2,3];
+const S={src:'cp',q:'',lens:'',z:35,cam:-1,mode:0,asp:0,dio:0,d:2,cod:'X-OCN LT',cus:1000,fps:25,num:2,gb:960,need:3,theme:'xmas',mk:'all',lt:'',mkr:''};
+const KEY='cp_lens_v5';try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const hot=undefined;
+const lens=()=>LENSES.find(l=>l.id===S.lens)||LENSES[0],foc=()=>{const l=lens();return Array.isArray(l.f)?Math.min(l.f[1],Math.max(l.f[0],S.z)):l.f};
+const m2=v=>v<1?Math.round(v*100)+' cm':v.toFixed(2)+' m',fl=l=>Array.isArray(l.f)?l.f.join('-'):l.f,name=l=>l.s+' '+fl(l)+'mm '+l.t+(l.v?' '+l.v:'');
+const circ=(l,f)=>l.c2?l.c+(l.c2-l.c)*(f-l.f[0])/(l.f[1]-l.f[0]):l.c;
+const rate=(v,fps)=>{if(typeof v!=='object')return v*fps/24;const k=Object.keys(v).map(Number).sort((a,b)=>a-b);return v[k.find(x=>fps<=x+.01)??k.at(-1)]};
+const share=(C,k,gb)=>{const u=Object.entries(C.uc||{}).find(([p])=>k.startsWith(p))?.[1]??C.ug?.[gb]??C.use;return C.gb.includes(gb)?u:Math.min(u,.96)};
+/* highest frame rate: of one format on one card size, and of a whole mode */
+const lim=(M,k,gb)=>{let v=M.m||1e9;const e=Object.entries(M.x||{}).find(([p])=>k.startsWith(p));if(e)v=Array.isArray(e[1])?e[1][gb>1024?1:0]:e[1];const r=M.r[k];if(typeof r==='object'){const q=Object.keys(r).map(Number).filter(x=>r[x]);const t=Math.max(...q);if(t<999)v=Math.min(v,t)}return v};
+const top=M=>{const a=Object.keys(M.r).map(k=>lim(M,k,1e5));const t=a.length?Math.max(...a):M.m||0;return t<1e8?t:0};
+const isA=M=>/anamorphic/i.test(M.n)||M.w/M.h<1.6,isH=M=>top(M)>60;
+const kin=(C,k)=>{const a=C.m.map((m,i)=>[m,i]).filter(([m])=>k==='ana'?isA(m):k==='hs'?isH(m):1);return k==='hs'?a.sort((x,y)=>top(y[0])-top(x[0])):a};
+const setMax=()=>{const C=CAMS[S.cam],M=md(),t=top(M);if(!t)return;S.fps=t;if(!(lim(M,S.cod,S.gb)>=t)){const k=Object.keys(M.r).sort((a,b)=>lim(M,b,S.gb)-lim(M,a,S.gb))[0];if(k&&lim(M,k,S.gb)>=t)S.cod=k;else{S.cod=Object.keys(M.r).find(k=>lim(M,k,1e5)>=t)||S.cod;S.gb=C.gb.find(g=>g>1024)||2000}}};
+const md=()=>{const m=CAMS[S.cam].m;return m[S.mode]||m[0]};
+
+/* scene: background units are sensor mm at 35mm focal; person in cm, eyes at 0 */
+const BG=`<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f8fa8"/><stop offset=".72" stop-color="#e9c79a"/><stop offset="1" stop-color="#f3a268"/></linearGradient>`;
+let trees='';for(let i=0;i<34;i++){const x=-88+i*5.4+Math.sin(i*7)*2,h=3+Math.abs(Math.sin(i*3.1))*4;if(Math.abs(x)>7)trees+=`<ellipse cx="${x}" cy="${3-h/2}" rx="${h*.5}" ry="${h*.72}" fill="${i%3?'#4c5a3a':'#5d6a41'}"/>`}
+let bld='';for(let i=0;i<22;i++){const x=-80+i*7.4,h=2+Math.abs(Math.sin(i*2.3))*6.5;bld+=`<rect x="${x}" y="${2-h}" width="5.6" height="${h}" fill="${i%2?'#8b7f86':'#9c8d8d'}"/>`;for(let k=0;k<h-1.4;k+=1.3)bld+=`<path d="M${x+.7} ${2.8-h+k}h4.2" stroke="#f6d59b" stroke-width=".45" stroke-dasharray=".6 .5"/>`}
+const back=`<rect x="-110" y="-90" width="220" height="93" fill="url(#sk)"/><circle cx="13" cy="-3.5" r="3.2" fill="#fff0c9"/><path d="M-110 2C-80-7-55-3-30-6S20-1 45-6 90-4 110-7V6H-110z" fill="#a8909a"/>${bld}${trees}<rect x="-110" y="2.6" width="220" height="90" fill="#8d7c5c"/><path d="M-6 2.6H6L60 92H-60z" fill="#b9a78a"/><path d="M-.12 2.8h.24L1.6 92h-3.2z" fill="#f4e9d2"/>`;
+const man=`<path d="M-15 68h30l3 95h-13L1 88-5 163h-13z" fill="#2c3440"/><path d="M-23 30Q-24 21-12 18L-5 14H5l7 4q12 3 11 12l5 48-9 2-3-28-1 30h-30l-1-30-3 28-9-2z" fill="#b8492a"/><path d="M5 14l7 4q12 3 11 12l5 48-9 2-3-28-1 30H4z" fill="#8f3420"/><path d="M-5.500 6h11v10q-5.500 6-11 0z" fill="#b98263"/><path d="M-8-3Q-8-13 0-13T8-3Q8 5 4 9q-4 3.500-8 0-4-4-4-12z" fill="#d79f7c"/><path d="M2-13Q8-12 8-3 8 5 4 9q-2 2-4 2z" fill="#c08763"/><path d="M-8.600-1Q-10-16 0-16.500 10-16 8.600-1 8-8 4-9.500-3-8-6.500-9.500-8-7-8.600-1z" fill="#33241c"/><g fill="#fff"><ellipse cx="-3.300" cy="0" rx="1.500" ry=".8"/><ellipse cx="3.300" cy="0" rx="1.500" ry=".8"/></g><g fill="#2f3f35"><circle cx="-3.300" cy="0" r=".72"/><circle cx="3.300" cy="0" r=".72"/></g><path d="M-5-1.900q1.700-.9 3.300-.2M1.700-2.100q1.600-.7 3.300.2" stroke="#33241c" stroke-width=".7" fill="none" stroke-linecap="round"/><path d="M0 0l-.9 3.400q.9.600 1.900 0" stroke="#9c6446" stroke-width=".45" fill="none"/><path d="M-2.400 6q2.400 1.100 4.800 0" stroke="#8c4438" stroke-width=".75" fill="none" stroke-linecap="round"/>`;
+const XM=`<path d="M-9.500-6Q-10-19 0-19T9.500-6z" fill="#c2331f"/><path d="M-10.500-8.500h21q1.500 2 0 4h-21q-1.500-2 0-4z" fill="#fff6e6"/><circle cy="-20" r="3" fill="#fff6e6"/><path d="M-9 11Q0 18 9 11L11 17Q0 25-11 17zM3 19l6-1 2 20-7 1z" fill="#2f6b3c"/><path d="M3.600 25l6.700-.8M4 31l7-.8" stroke="#fff6e6" stroke-width="1.400"/>`;
+function scene(id,f,sq,d,c,blur){const k=f/35,p=k*.35/d;
+ return `<defs>${BG.replace('sk"','sk'+id+'"')}<clipPath id="ci${id}"><circle r="${c/2}"/></clipPath><radialGradient id="fo${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${c/2}"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset=".94" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></radialGradient></defs>
+ <g class="sc" clip-path="url(#ci${id})"><g transform="scale(${k/sq} ${k})">${back.replace('#sk','#sk'+id)}</g><g transform="scale(${p/sq} ${p})" ${blur?`style="filter:blur(${(blur/p).toFixed(2)}px)"`:''}>${man}${S.theme==='xmas'?XM:''}</g><circle r="${c/2}" fill="url(#fo${id})"/></g>`}
+const frame=(w,h,sq)=>{if(!S.asp)return[w,h];const a=S.asp/sq;return w/h>a?[h*a,h]:[w,w/a]};
+const inside=(w,h,c)=>{const R=c/2,a=Math.min(w/2,R),b=h/2,x=Math.min(a,Math.sqrt(Math.max(0,R*R-b*b))),I=t=>(t*Math.sqrt(Math.max(0,R*R-t*t))+R*R*Math.asin(Math.min(1,t/R)))/2;return 4*(b*x+I(a)-I(x))};
+const cover=(w,h,c)=>{const dg=Math.hypot(w,h);return dg<=c?{ok:1,dg,lost:0}:{ok:0,dg,lost:(1-inside(w,h,c)/w/h)*100}};
+/* front diopter: lens-front distance u becomes 1/(D+1/u) */
+const Lf=l=>Math.min(l.L,(l.cf||9)*.7),near=l=>l.cf?Lf(l)+1/(S.dio+1/(l.cf-Lf(l))):0,far=l=>S.dio?Lf(l)+1/S.dio:Infinity;
+const clamp=()=>{const l=lens();S.d=Math.min(far(l),Math.max(near(l)||.3,S.d))};
+const LO=.05,HI=12,pos=d=>d===Infinity?100:Math.min(100,Math.max(0,Math.log(d/LO)/Math.log(HI/LO)*96)),dist=v=>LO*Math.pow(HI/LO,v/1000);
+const NM=(C,M,k)=>C.m.map((x,i)=>[k in x.r?Math.abs(x.w-M.w)+Math.abs(x.h-M.h):1e9,i]).sort((a,b)=>a[0]-b[0])[0][1];
+const opt=(a,v)=>a.map(([t,x])=>`<option value="${esc(x)}"${String(x)===String(v)?' selected':''}>${esc(t)}</option>`).join('');
+
+function list(){const q=S.q.toLowerCase().split(/\s+/).filter(Boolean),g={};
+ $('lt').value=S.lt;{const K=[...new Set(LENSES.filter(l=>S.src==='all'||l.cp).map(l=>l.mk||l.s.split(' ')[0]))].sort((a,b)=>a.localeCompare(b));if(S.mkr&&!K.includes(S.mkr))S.mkr='';$('mkr').innerHTML=opt([['All makers',''],...K.map(k=>[k,k])],S.mkr)}
+ LENSES.filter(l=>(S.src==='all'||l.cp)&&(!S.mkr||(l.mk||l.s.split(' ')[0])===S.mkr)&&(!S.lt||(S.lt==='a'?l.sq>1:S.lt==='z'?Array.isArray(l.f):l.sq===1&&!Array.isArray(l.f)))&&q.every(w=>name(l).toLowerCase().includes(w))).forEach(l=>(g[l.s]??=[]).push(l));
+ $('list').innerHTML=Object.entries(g).map(([s,a])=>`<h3>${esc(s)}</h3><div class="fl">${a.map(l=>`<button data-l="${esc(l.id)}" class="${l.id===S.lens?'on':''}" title="${esc(name(l))}">${fl(l)}${l.v?` <small>${esc(l.v)}</small>`:''}</button>`).join('')}</div>`).join('')||'<p class="muted">No lens matches this search.</p>';
+ document.querySelectorAll('#src button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src))}
+function draw(){
+ const l=lens(),f=foc(),C=CAMS[S.cam],M=md(),{n:mn,w,h,px,r:cod}=M,sq=l.sq,c=circ(l,f),sure=l.st!=='f';
+ $('cam').innerHTML=opt(CAMS.map((x,i)=>[x.n,i]),S.cam);{const K=kin(C,S.mk),tx=([x,i])=>[x.n+'  ·  '+x.w+' × '+x.h+' mm'+(top(x)?'  ·  up to '+top(x)+' fps':''),i];$('mode').innerHTML=(K.some(k=>k[1]===S.mode)?'':opt([tx([M,S.mode])],S.mode))+opt(K.map(tx),S.mode);
+ document.querySelectorAll('#mks button').forEach(b=>{const k=b.dataset.k,n=kin(C,k).length;b.classList.toggle('on',k===S.mk);b.textContent={all:'All modes',ana:'Anamorphic',hs:'High speed'}[k]+' ('+n+')';b.disabled=!n});
+ const t=top(M),bg=Object.keys(M.r).filter(k=>lim(M,k,1e5)>=t),sm=bg.some(k=>lim(M,k,1000)>=t),pa=w/h*sq;
+ $('mi').innerHTML=(t?`Up to <b>${t} fps</b>${bg.length&&bg.length<Object.keys(cod).length?' in '+esc(bg[0].replace(/ (4444 XQ|4444|422 HQ|422 LT|422)( .*)?$/,'')):''}${bg.length&&!sm?', card over 1 TB':''}.${S.fps<t?`<button type="button" id="mxb">Set ${t} fps</button>`:''} `:'')+(isA(M)?(sq>1?`After ${sq}x desqueeze: <b>${pa.toFixed(2)}:1</b>`:'Pick an anamorphic lens to see it desqueezed.'):sq>1?`After ${sq}x desqueeze: <b>${pa.toFixed(2)}:1</b>`:'')};$('asp').innerHTML=opt(ASP,S.asp);
+ const zm=Array.isArray(l.f);$('zoom').hidden=!zm;if(zm){$('zf').min=l.f[0];$('zf').max=l.f[1];$('zf').value=f;$('zv').textContent=f+' mm';$('z0').textContent=l.f[0]+' mm wide';$('z1').textContent=l.f[1]+' mm tele'}
+ const BG0=C.m.reduce((a,x)=>x.w*x.h>a.w*a.h?x:a),crop=BG0.w*BG0.h>w*h*1.01;const[fw,fh]=frame(w,h,sq),cs=cover(w,h,c),cf=cover(fw,fh,c),n=near(l),fr=far(l),inF=S.d>=n-.004&&S.d<=fr+.004;
+ $('c2').textContent=`${f} mm at ${m2(S.d)}`;
+ {const R=Math.max(c,cs.dg,Math.hypot(BG0.w,BG0.h))/2*1.06;$('sv').setAttribute('viewBox',`${-R} ${-R} ${2*R} ${2*R}`)}
+ $('sv').innerHTML=`<defs><filter id="nv"><feColorMatrix values=".12 .24 .05 0 0 .42 .85 .16 0 .02 .2 .42 .08 0 .01 0 0 0 1 0"/></filter><pattern id="ha" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="1.6" fill="#3a1410"/><path d="M0 0v1.6" stroke="#ff5b3a" stroke-width=".8"/></pattern></defs><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="url(#ha)"/>`+scene('a',f,sq,S.d,c,inF?0:.45)+
+ `<path fill-rule="evenodd" fill="#0d0b08" fill-opacity=".62" d="M${-c/2} 0a${c/2} ${c/2} 0 1 0 ${c} 0a${c/2} ${c/2} 0 1 0 ${-c} 0zM${-w/2} ${-h/2}h${w}v${h}h${-w}z"/><circle r="${c/2}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".25" stroke-dasharray="1 .7"/><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="none" stroke="#ff5a1f" stroke-width=".5"/>`+(crop?`<rect x="${-BG0.w/2}" y="${-BG0.h/2}" width="${BG0.w}" height="${BG0.h}" fill="none" stroke="#9fc3e8" stroke-width=".3" stroke-dasharray="1.200 .8"/>`:'')+(S.asp?`<rect x="${-fw/2}" y="${-fh/2}" width="${fw}" height="${fh}" fill="none" stroke="#fff" stroke-width=".28"/>`:'');
+ $('c1').textContent=`circle ${sure?'':'≈ '}${+c.toFixed(1)} mm, sensor ${cs.dg.toFixed(1)} mm`;$('key').innerHTML='<span><i style="background:#ff5a1f"></i>Shooting mode</span>'+(S.asp?'<span><i style="background:#fff"></i>Frame lines</span>':'')+(crop?'<span><i style="background:#9fc3e8"></i>Largest mode</span>':'');
+ $('cv').setAttribute('viewBox',`${-fw*sq/2} ${-fh/2} ${fw*sq} ${fh}`);
+ $('cv').innerHTML=`<clipPath id="fc"><rect x="${-fw/2}" y="${-fh/2}" width="${fw}" height="${fh}"/></clipPath><g transform="scale(${sq} 1)" clip-path="url(#fc)"><rect x="${-fw/2}" y="${-fh/2}" width="${fw}" height="${fh}" fill="#000"/>${scene('b',f,sq,S.d,c,inF?0:.45)}</g>`;
+ const hf=2*Math.atan(fw*sq/2/f)*180/Math.PI,vf=2*Math.atan(fh/2/f)*180/Math.PI;
+ $('verdict').innerHTML=`<strong class="${cs.ok||cf.ok?'good':'badt'}">${(sure?'':'By format: ')+(cs.ok?'covers the whole shooting mode':cf.ok?'covers the frame lines, not the whole shooting mode':'does not cover, '+cf.lost.toFixed(1)+'% of the frame is dark').replace(/^./,x=>sure?x.toUpperCase():x)}</strong>${Math.abs(c-(S.asp?cf:cs).dg)<1?'<span style="color:var(--bad)"><b>Less than 1 mm of margin: test it</b></span>':''}<span>${esc(name(l))}</span><span class="muted">${l.fish?'Fisheye: the view angle and the picture above do not apply':`View ${hf.toFixed(1)}° × ${vf.toFixed(1)}°, like ${Math.round(f*36/(fw*sq))} mm on full frame`}${sq>1?', desqueezed '+sq+'x':''}</span>`;
+ $('cams').innerHTML=CAMS.map((x,i)=>{const k=i===S.cam?-1:x.m.findIndex(y=>cover(y.w,y.h,c).ok),m=i===S.cam?M:x.m[Math.max(0,k)],q=cover(m.w,m.h,c);return`<button data-c="${i}" data-k="${Math.max(0,k)}" class="${i===S.cam?'on':''}"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="${c/2}" fill="var(--soft-ink)" fill-opacity=".3"/><rect x="${-m.w/2}" y="${-m.h/2}" width="${m.w}" height="${m.h}" fill="none" stroke="var(--${q.ok?'ok':'bad'})" stroke-width="2.6"/></svg><span>${esc(x.n.replace(/^(Sony|ARRI|DJI|Freefly|Blackmagic) /,''))}<small style="color:var(--${q.ok?'ok':'bad'})">${esc(m.n.split(' ').slice(0,2).join(' '))}: ${q.ok?'covers':'dark corners'}</small></span></button>`}).join('');
+ $('dio').innerHTML=DIO.map(d=>`<button data-d="${d}" class="${d===S.dio?'on':''}">${d?'+'+(d===.5?'½':d):'None'}</button>`).join('');
+ const fwid=w*sq*Math.max(.01,n-f/1000)/(f/1000)/10,when=new Date(DATA.checked+'T12:00'),age=(Date.now()-when)/864e5;
+ $('facts').innerHTML=(l.cf?`<span>Close focus <b>${m2(l.cf)}</b></span>`+(l.cf2?`<span style="color:var(--bad)">another source says <b>${m2(l.cf2)}</b></span>`:'')+(S.dio?`<span style="color:var(--brand)">with +${S.dio} <b>≈ ${m2(n)}</b></span>`:'')+(l.fish||l.L===0?'':`<span>Frame width there <b>≈ ${fwid<10?fwid.toFixed(1):Math.round(fwid)} cm</b></span>`):'<span>Close focus is not filled in for this lens</span>')+(S.dio?`<span>Furthest sharp <b>≈ ${m2(fr)}</b></span>`:'')+(inF?'':`<span style="color:var(--bad)"><b>Subject is ${S.d<n?'too close':'too far'}, out of focus</b></span>`);
+ $('srcl').className='muted'+(age>45?' old':'');$('srcl').innerHTML=(l.st==='v'?'Image circle: maker’s figure.':l.st==='x'?'Image circle: from another published source, not the maker.':'Image circle: only the format is published, so test before the shoot.')+(l.ck||!l.cp?'':' Close focus: from the Cineplanet site only.')+(l.note?' '+esc(l.note):'')+(l.src?` <a href="${esc(l.src)}" target="_blank" rel="noopener">Lens source</a>`:'')+(l.cp?'':' Not in the Cineplanet list.');
+ $('tag').lastChild||($('tag').innerHTML=''+(DATA.test?'<button type="button" id="chk">Test version: what to check</button>':'')+'<span></span>');$('tag').lastChild.textContent='Data checked '+when.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(age>45?', out of date':'');
+ $('bar').innerHTML=`<i style="left:${pos(l.cf||LO)}%;right:0"></i>`+(S.dio?`<i class="d" style="left:${pos(n)}%;width:${Math.max(.8,pos(fr)-pos(n))}%"></i>`:'')+`<em style="left:${pos(S.d)}%"></em>`+[.1,.2,.5,1,2,5].map(x=>`<u style="left:${pos(x)}%">${x} m</u>`).join('')+'<u style="left:100%">∞</u>';
+ $('ds').value=Math.round(Math.log(S.d/LO)/Math.log(HI/LO)*1000);$('dv').textContent=m2(S.d);
+ /* recording */
+ if(S.cod!=='custom'&&!(S.cod in cod))S.cod=Object.keys(cod)[0]||'custom';
+ const sizes=[...new Set([...C.gb,64,128,256,512,1000,2000,4000])].sort((a,b)=>a-b);if(!sizes.includes(S.gb))S.gb=C.gb.at(-1)||1000;$('gb').innerHTML=opt(sizes.map(x=>[(x>=1000?+(x/1000).toFixed(2)+' TB':x+' GB')+(C.gb.includes(x)?'':' (other)'),x]),S.gb);
+ {const K=Object.keys(cod),X=[...new Set(C.m.flatMap(x=>Object.keys(x.r)))].filter(k=>!K.includes(k));$('cod').innerHTML=(K.length?`<optgroup label="In ${esc(mn)}">${opt(K.map(k=>[k,k]),S.cod)}</optgroup>`:'')+(X.length?`<optgroup label="Other modes, changes the shooting mode">${opt(X.map(k=>[k+' → '+C.m[NM(C,M,k)].n,k]),S.cod)}</optgroup>`:'')+opt([['My own data rate','custom']],S.cod)}$('cusW').hidden=S.cod!=='custom';
+ for(const k of['cus','fps','num','gb','need'])if(document.activeElement!==$(k))$(k).value=S[k];
+ const est=M.e&&S.cod!=='custom',r=S.cod==='custom'?S.cus*S.fps/24:rate(cod[S.cod],S.fps),gbh=r*3600/8/1000,use=share(C,S.cod,S.gb),min=S.gb*use*S.num/gbh*60,ok=isFinite(min)&&min>0&&!(S.fps>(S.cod==='custom'?(M.m||1e9):lim(M,S.cod,S.gb))+.01),LM=S.cod==='custom'?(M.m||1e9):lim(M,S.cod,S.gb),over=S.fps>LM+.01,t=x=>{x=Math.floor(x);return x>=60?Math.floor(x/60)+' h '+x%60+' min':x+' min'};
+ $('tm').textContent=ok?(est?'≈ ':'')+t(min):'–';if(over)$('tl').innerHTML=`${esc(S.cod==='custom'?mn:S.cod)}${S.cod!=='custom'&&LM<lim(M,S.cod,1e5)?' on this card size':''} stops at ${LM} fps.<button type="button" id="lmb">Use ${LM} fps</button>`;else $('tl').textContent=r===0?`${S.cod} does not record at ${S.fps} fps. Change the frame rate.`:`of material on ${S.num} card${S.num>1?'s':''} at ${S.fps} fps`;
+ $('rows').innerHTML=[['One card',ok?t(min/S.num):'–'],['Per hour',!gbh?'–':gbh>1000?(gbh/1000).toFixed(2)+' TB':Math.round(gbh)+' GB'],['Data rate',!r?'–':Math.round(r).toLocaleString('en')+(r?' Mb/s':'')],['Resolution',px],...(S.fps>30&&!over?[['Slow motion, played at 25',(S.fps/25).toFixed(1).replace('.0','')+'× slower']]:[])].map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('');
+ $('needo').innerHTML=S.need>0&&ok?`<b>${(S.need*gbh/1000).toFixed(2)} TB</b>, or <b>${(n=>n+(n>1?' cards':' card'))(Math.ceil(S.need*gbh/S.gb/use))}</b> without offloading`:'';
+ $('cnote').innerHTML=(C.also?'Same figures for '+esc(C.also.map(x=>x.replace('Sony ','')).join(' and '))+'. ':'')+(C.note?esc(C.note)+' ':'')+(C.fw?'Firmware '+esc(C.fw)+'. ':'')+`<a style="color:var(--brand);font-weight:700" href="${esc(C.src)}" target="_blank" rel="noopener">Camera source</a>`;
+ dbl();if(S.theme==='focus')radar(l,f,fw*sq);
+ for(const x of['focus','xmas'])document.body.classList.toggle(x,S.theme===x);document.querySelectorAll('#mm button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.theme));tex();
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+const fitk=()=>document.documentElement.style.setProperty('--k',innerWidth>900?Math.max(.6,Math.min(Math.max(.85,Math.min(2,innerWidth/1440,innerHeight/880)),innerHeight/765)).toFixed(3):1);fitk();addEventListener('resize',fitk);
+const uri=s=>`url("data:image/svg+xml,${encodeURIComponent(s).replace(/'/g,'%27')}")`;
+/* contour map for FOCUS */
+let ct='';for(const[X,Y,n,k]of[[260,190,9,1],[1180,120,10,2.300],[820,760,11,4.100],[120,820,7,.4],[1420,700,8,5.200]])for(let i=1;i<=n;i++){let d='';for(let t=0;t<=48;t++){const a=t/48*Math.PI*2,r=i*30*(1+.2*Math.sin(3*a+k)+.11*Math.sin(5*a-k*2+i*.12));d+=(t?'L':'M')+(X+r*Math.cos(a)*1.250).toFixed(0)+' '+(Y+r*Math.sin(a)).toFixed(0)}ct+=`<path d="${d}z" stroke-opacity="${i%3?.13:.28}"/>`}
+const ARM=uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="1000" fill="#050b08"/><g fill="none" stroke="#62e6a1">${ct}</g><path d="${Array.from({length:20},(_,i)=>`M${i*80} 0V1000M0 ${i*80}H1600`).join('')}" stroke="#62e6a1" stroke-opacity=".07"/></svg>`);
+const nz=(i,b,m)=>`<filter id="${i}" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="${b}" numOctaves="3" seed="3" stitchTiles="stitch"/><feColorMatrix values="${m}"/></filter>`;
+const FLU=uri(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300">${nz('d','.38','0 0 0 0 .25 0 0 0 0 .2 0 0 0 0 .14 0 0 0 1.1 -.45')+nz('l','.3','0 0 0 0 1 0 0 0 0 .97 0 0 0 0 .9 0 0 0 1.1 -.5')}<rect width="300" height="300" filter="url(#d)" opacity=".22"/><rect width="300" height="300" filter="url(#l)" opacity=".18"/></svg>`);
+/* Christmas: snow over a pine forest at dusk */
+const WIN=(()=>{const q=(i,k)=>Math.abs(Math.sin(i*k)*9973)%1,tr=(x,y,h,c)=>{let d='';for(let i=0;i<6;i++){const t=y-h+i*h/6.5,w=h*(.07+i*.055);d+=`M${x.toFixed(1)} ${(t-h*.05).toFixed(1)}L${(x-w).toFixed(1)} ${(t+h/4.6).toFixed(1)}Q${x.toFixed(1)} ${(t+h/6).toFixed(1)} ${(x+w).toFixed(1)} ${(t+h/4.6).toFixed(1)}z`}return`<path d="${d}" fill="${c}"/>`};let L='';
+ for(let i=0;i<64;i++)L+=tr(i*23+q(i,3.3)*14,118,38+q(i,7.7)*28,'#6d6474');L+='<rect y="70" width="1440" height="70" fill="url(#f)"/>';for(let i=0;i<40;i++)L+=tr(i*37+q(i,5.1)*22,140,58+q(i,9.1)*40,'#3a3d50');for(let i=0;i<22;i++){const x=i*68+q(i,2.7)*40;if(x<560||x>890)L+=tr(x,160,86+q(i,6.3)*52,'#1c2233')}
+ return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMin slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3350"/><stop offset=".09" stop-color="#7d6474"/><stop offset=".15" stop-color="#e0a071"/><stop offset=".2" stop-color="#8d8b9b"/><stop offset="1" stop-color="#27304a"/></linearGradient><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8b184" stop-opacity="0"/><stop offset="1" stop-color="#e8b184" stop-opacity=".5"/></linearGradient></defs><rect width="1440" height="900" fill="url(#s)"/>${L}</svg>`)})();
+/* snow: a few hundred soft flakes, still when motion is reduced */
+let raf=0,FL=[];function snow(on){cancelAnimationFrame(raf);if(!on)return;const c=$('snow'),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const fit=()=>{c.width=innerWidth;c.height=innerHeight};fit();onresize=()=>{if(S.theme==='xmas')fit()};
+ FL=Array.from({length:Math.min(150,innerWidth/9)},()=>({x:Math.random(),y:Math.random(),r:.8+Math.random()*3,p:Math.random()*7}));let last=0;
+ const go=t=>{if(t-last>30){const dt=Math.min(.06,(t-last)/1000);last=t;x.clearRect(0,0,c.width,c.height);x.fillStyle='#fff1da';for(const f of FL){f.y+=dt*(.02+f.r*.018);if(f.y>1.02){f.y=-.02;f.x=Math.random()}x.globalAlpha=.35+f.r*.17;x.beginPath();x.arc(f.x*c.width+Math.sin(t/1600+f.p)*14,f.y*c.height,f.r,0,7);x.fill()}}if(!still)raf=requestAnimationFrame(go)};go(100)}
+let tx='';function tex(){if(tx===S.theme)return;tx=S.theme;snow(tx==='xmas');const s=$('tex').style;if(tx==='focus'){s.backgroundImage=ARM;s.backgroundSize='cover';s.backgroundPosition='50% 50%'}else if(tx==='xmas'){s.backgroundImage=WIN;s.backgroundSize='cover';s.backgroundPosition='50% 0'}else{s.backgroundPosition='0 0';s.backgroundImage=FLU;s.backgroundSize='auto'}}
+const on=(i,e,fn)=>$(i).addEventListener(e,fn),pk=(i,at,fn)=>on(i,'click',e=>{const b=e.target.closest('['+at+']');if(b)fn(b.getAttribute(at))});
+pk('src','data-s',v=>{S.src=v;if(v==='cp'&&!lens().cp)S.lens=LENSES.find(l=>l.cp).id;list();draw()});
+on('lt','change',e=>{S.lt=e.target.value;list()});on('mkr','change',e=>{S.mkr=e.target.value;list()});
+pk('mks','data-k',k=>{S.mk=k;const K=kin(CAMS[S.cam],k);if(k==='hs'&&K[0]){S.mode=K[0][1];setMax()}else if(K[0]&&!K.some(x=>x[1]===S.mode))S.mode=K[0][1];if(k!=='hs'&&S.fps>60)S.fps=25;draw()});
+$('cams').addEventListener('wheel',e=>{const c=$('cams');if(!e.deltaX&&c.scrollWidth>c.clientWidth){const b=c.scrollLeft;c.scrollLeft+=e.deltaY;if(c.scrollLeft!==b)e.preventDefault()}},{passive:false});
+on('mi','click',e=>{if(e.target.id==='mxb'){setMax();draw()}});on('tl','click',e=>{if(e.target.id==='lmb'){S.fps=lim(md(),S.cod==='custom'?'':S.cod,S.gb);draw()}});
+on('q','input',e=>{S.q=e.target.value;list()});
+pk('list','data-l',v=>{S.lens=v;const l=lens();if(Array.isArray(l.f))S.z=l.f[0];clamp();$('list').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===v));draw()});
+on('zf','input',e=>{S.z=+e.target.value;draw()});
+const setCam=(i,k=0)=>{S.cam=+i;S.mode=+k;if(S.cod==='custom')S.cod='';S.gb=CAMS[i].gb.at(-1)||1000;if(S.mk!=='all'){const K=kin(CAMS[i],S.mk);if(!K.length)S.mk='all';else if(!K.some(x=>x[1]===S.mode))S.mode=K[0][1]}if(S.mk==='hs')setMax();else if(S.fps>60)S.fps=25;draw()};
+on('cam','change',e=>setCam(e.target.value));on('cams','click',e=>{const b=e.target.closest('[data-c]');if(b&&+b.dataset.c!==S.cam)setCam(b.dataset.c,b.dataset.k)});
+on('mode','change',e=>{S.mode=+e.target.value;draw()});on('asp','change',e=>{S.asp=+e.target.value;draw()});
+pk('dio','data-d',v=>{S.dio=+v;clamp();draw()});
+on('ds','input',e=>{S.d=dist(+e.target.value);draw()});on('cod','change',e=>{const k=e.target.value,C=CAMS[S.cam],M=md();if(k!=='custom'&&!(k in M.r))S.mode=NM(C,M,k);S.cod=k;draw()});
+for(const k of['cus','fps','num','gb','need'])on(k,'input',e=>{S[k]=+e.target.value;draw()});
+pk('mm','data-m',v=>{S.theme=v;draw()});
+on('clockBox','click',e=>{if(!e.target.closest('#mm'))$('clockBox').classList.toggle('open')});on('clockBox','keydown',e=>{if(e.target===$('clockBox')&&/^(Enter| )$/.test(e.key)){e.preventDefault();$('clockBox').classList.toggle('open')}});
+document.addEventListener('click',e=>{if(!e.target.closest('#clockBox'))$('clockBox').classList.remove('open')});
+/* full screen: only the tool, without the chat and the bar around it */
+if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){$('fs').hidden=false;on('fs','click',()=>{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{$('fs').hidden=true})});document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Exit full screen':'Full screen'})}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&innerWidth>900&&!$('dcx').hidden)$('dcb').click()});
+on('dcb','click',()=>{if(innerWidth<=900)return;const o=$('dcx').hidden;$('dcx').hidden=!o;$('dcc').classList.toggle('open',o);$('dcb').setAttribute('aria-expanded',o);if(o)dbl();$('dcx').scrollTop=0});pk('tabs','data-v',v=>{document.querySelectorAll('main>.card,#dcc').forEach(c=>c.classList.toggle('show',c.id===v));$('dcc').classList.remove('open');$('dcx').hidden=v!=='dcc';$('dcb').setAttribute('aria-expanded',v==='dcc');if(v==='dcc'){dbl();$('dcc').scrollTop=0}document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))});
+const tick=()=>{const d=new Date();$('clock').textContent=d.toLocaleTimeString('en-GB');$('date').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};tick();setInterval(tick,1000);
+fetch('logo.svg').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const s=new DOMParser().parseFromString(t,'image/svg+xml').documentElement;if(s.nodeName!=='svg')throw 0;$('logo').replaceChildren(document.importNode(s,true))}).catch(()=>{$('logo').innerHTML='<img src="logo.svg" alt="Cineplanet">'});
+/* Double check!: worked out only while the panel is open. Every calculation for the lens and camera on screen, what to watch out for, and only their sources */
+const DX=JSON.parse(document.getElementById('dxt').textContent);
+function dbl(){const l=lens(),f=foc(),C=CAMS[S.cam],M=md(),own=S.cod==='custom';
+ $('dcs').textContent=name(l)+' on '+C.n+', '+M.n+(own?', own data rate':', '+S.cod);if($('dcx').hidden)return;
+ const c=circ(l,f),[fw,fh]=frame(M.w,M.h,l.sq),cs=cover(M.w,M.h,c),q=cover(fw,fh,c),v=own?S.cus:M.r[S.cod],R=own?S.cus*S.fps/24:rate(v,S.fps),u=share(C,S.cod,S.gb),F=(x,n=1)=>x.toLocaleString('en',{minimumFractionDigits:n,maximumFractionDigits:n}),A=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:'',deg=x=>F(2*Math.atan(x/2/f)*180/Math.PI,2),W=fw*l.sq,gbh=R*.45,min=S.gb*u*8000/R/60,T=m=>{const s=Math.floor(m*60+1e-6);return Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min '+s%60+' s'},B=(h,e,p='')=>`<div><h3>${h}</h3><p class="eq">${e}</p>${p?`<p>${p}</p>`:''}</div>`,H=(t,s='')=>`<div class="w hd"><h2>${t}</h2>${s?`<p>${s}</p>`:''}</div>`,L=Lf(l),n=near(l),P=(DATA.cmp||[]).find(x=>x[0]===C.n),mar=c-cs.dg,z=Array.isArray(l.f),LM=own?(M.m||1e9):lim(M,S.cod,S.gb),over=S.fps>LM+.01,rec=R>0&&S.gb*u>0&&!over;
+ /* watch out for: only what applies to this lens, mode and card */
+ const w=[],g=(t,x)=>w.push(`<li><b>${t}</b> ${x}</li>`);
+ if(!cs.ok)g('Dark corners.',`The circle is ${F(-mar,1)} mm too small for this mode. ${F(cs.lost,1)}% of the sensor gets no light. A smaller shooting mode or tighter frame lines can still work.`);
+ else if(mar<1.5)g('Very little to spare.',`Only ${F(mar,2)} mm. The edge of a circle fades slowly, so the corners can be darker and softer. Test wide open.`);
+ if(!cs.ok&&S.asp&&q.ok)g('Clean inside the frame lines only.','The recorded picture still has dark corners outside them. Do not reframe outside the lines in post.');
+ if(l.st==='f')g('Circle not published.','Only the format this lens is made for is known, so coverage is a guide. The real circle is usually a little larger. Test it.');
+ else if(l.st==='x')g('Circle not from the maker.','It comes from another published source. Makers measure in different ways, so allow about 1 mm.');
+ if(l.note)g('About this lens.',esc(l.note));
+ if(z&&l.c2)g('Zoom.','The circle changes with focal length. The two ends are published, the values between are worked out in a straight line. Check the whole range you will use.');
+ else if(z)g('Zoom.','One circle is published for the whole range. Some focal lengths can cover less or more.');
+ if(l.sq>1)g('Anamorphic.',isA(M)?`Desqueeze by ${l.sq}x on the monitor and in post. The final picture here is ${(M.w*l.sq/M.h).toFixed(2)}:1.`:`This mode is wide already. With ${l.sq}x it becomes ${(M.w*l.sq/M.h).toFixed(2)}:1, so you will probably crop the sides. A 4:3 or 6:5 mode uses more of the sensor.`);
+ else if(/anamorphic/i.test(M.n))g('Anamorphic mode, spherical lens.','The camera may desqueeze the picture and make it look stretched. Choose another mode or an anamorphic lens.');
+ if(l.fish)g('Fisheye.','Straight lines bend, so angle of view and equivalent focal length are not worked out.');
+ if(!l.cf)g('Close focus not found.','No reliable figure is published. Measure it at prep.');
+ else if(l.cf2)g('Close focus: sources disagree.',`${m2(l.cf)} or ${m2(l.cf2)}. Measure it at prep before planning a tight shot.`);
+ if(S.dio){g('Diopter: no infinity.',`With +${S.dio} nothing beyond ${F(far(l),2)} m can be sharp.`);if(S.dio>=2)g('Strong diopter.','Edges get soft and focus gets very thin. Stop the lens down if you can.')}
+ if(!l.fish&&f<20&&l.sq===1)g('Wide lens.','Check that the matte box, filters and hood do not cut into the corners. The tool does not include them.');
+ if(M.e)g('Mode partly worked out.','The size or the data rate of this mode is not fully published.');
+ if(/crop|\bc\b|FFc|S35c/i.test(M.n))g('Cropped mode.','The lens looks longer than in the full mode, and a lens that fails there can cover here.');
+ if(over)g('Too fast.',`${own?'This mode':esc(S.cod)} stops at ${LM} fps${!own&&LM<lim(M,S.cod,1e5)?' on this card size':''}.`);
+ else if(S.fps>60)g('High speed.',`The time below is real shooting time. Each minute plays for ${F(S.fps/25,1)} minutes at 25 fps. Check flicker from the lamps, light loss, and that the card is fast enough. High speed is often recorded without sound.`);
+ if(own)g('Own data rate.','The result is only as good as the number you typed in. It must be the rate at 24 fps.');
+ else if(rec&&/maximum|H\.26|XAVC-L|XAVC HS|XAVC S |S-L/.test(S.cod))g('Rate changes with the picture.','This format uses more data for busy pictures and less for calm ones, so the real time can move either way.');
+ else if(rec&&/RAW|X-OCN|ProRes/.test(S.cod))g('Rate can move a little.','Compressed formats differ by a few percent from take to take. Leave about 10% free.');
+ if(rec&&S.num*min/60<S.need)g('Not enough cards.',`${S.num} card${S.num>1?'s hold':' holds'} ${T(S.num*min)}, and you asked for ${F(S.need)} h.`);
+ if(rec&&min<10)g('Short card.',`One card lasts ${T(min)}. Plan reloads and someone to copy.`);
+ if(C.note)g('About this camera.',esc(C.note));
+ const o=[H('Watch out for','Only what matters for this lens, camera and card.'),`<div class="w nb"><ul class="wo">${w.length?w.join(''):'<li>Nothing special for this combination.</li>'}</ul></div>`,
+ H('How the picture is worked out'),
+ B('1. Sensor diagonal',`√(${M.w}² + ${M.h}²) = ${F(cs.dg,2)} mm`,'The longest line across the part of the sensor this mode uses, not the whole chip. The lens has to light all of it. Makers publish the size to 0.1 or 0.01 mm.'),
+ B('2. Image circle',l.c2?`${l.c} + (${l.c2} − ${l.c}) × (${f} − ${l.f[0]}) ÷ (${l.f[1]} − ${l.f[0]}) = ${F(c,2)} mm`:`${F(c,2)} mm`,'The round picture the lens throws on the sensor, for focus at infinity. '+{v:'This is the maker’s own figure.',x:'From another published source, not the maker.',f:'Only the format is published, so its diagonal is used.'}[l.st]+(l.x2?' A second lens database lists the same.':'')),
+ B('3. Shooting mode coverage',`${F(c,2)} − ${F(cs.dg,2)} = ${mar<0?'−':'+'}${F(Math.abs(mar),2)} mm<br>${cs.ok?'0% dark':`(1 − ${F(inside(M.w,M.h,c),1)} ÷ ${F(M.w*M.h,1)} mm²) × 100 = ${F(cs.lost,2)}% dark`}`,cs.ok?'The circle is wider than the diagonal, so every corner gets light.':'The circle is narrower than the diagonal. The lit area inside the sensor is divided by the whole sensor area, and the rest is dark.'),
+ B('4. Frame lines',(S.asp?'':'None: ')+`${F(fw,2)} × ${F(fh,2)} mm, diagonal ${F(q.dg,2)} mm<br>${q.ok?'0% dark':F(q.lost,2)+'% dark'}`,S.asp?'The largest frame of the chosen shape that fits in the mode'+(l.sq>1?', before the '+l.sq+'x desqueeze.':'.')+' It is checked against the circle in the same way.':'No frame lines chosen, so this is the whole shooting mode.'),
+ l.fish?B('5. Angle of view','Not calculated','This is a fisheye lens.'):B('5. Angle of view',`2 × arctan(${F(W,2)} ÷ (2 × ${f})) = ${deg(W)}° wide<br>2 × arctan(${F(fh,2)} ÷ (2 × ${f})) = ${deg(fh)}° high`,(l.sq>1?`Width includes the ${l.sq}x squeeze. `:'')+'For focus at infinity and the focal length on the barrel. Real lenses differ by a degree or two, and focusing close can change the view.'),
+ l.fish?'':B('6. Same view on full frame',`${f} × 36 ÷ ${F(W,2)} = ${F(f*36/W,1)} mm`,'The lens that shows the same width on a 36 mm wide sensor. Only the view is compared. Depth of field is not the same.')];
+ o.push(H('How focus is worked out'));
+ if(l.cf){o.push(B('7. Close focus',m2(l.cf)+(l.cf2?' (another source: '+m2(l.cf2)+')':''),'Measured from the sensor mark on the camera, not from the front of the lens. '+(l.cp?'From cineplanet.tv.':l.cs?'From the second lens database.':'From the lens source below.')+(!l.cp?'':l.ck?(l.cf2?' The two sources disagree.':' A second source agrees.'):' No second source found.')));
+  o.push(S.dio?B('8. With the +'+S.dio+' diopter',`${F(L,2)} + 1 ÷ (${S.dio} + 1 ÷ (${F(l.cf,2)} − ${F(L,2)})) = ${F(n,3)} m nearest<br>${F(L,2)} + 1 ÷ ${S.dio} = ${F(far(l),3)} m furthest`,`A diopter adds its strength to the lens. At infinity on the barrel you focus 1 ÷ ${S.dio} m in front of the diopter. The lens front is taken as ${m2(L)} from the sensor. That length is approximate, so allow a few centimetres.`):B('8. With a diopter','None chosen','Choose a diopter to see the working.'));
+  if(!l.fish&&l.L!==0)o.push(B('9. Frame width at close focus',`${F(M.w*l.sq,2)} × (${F(n*1000,0)} − ${f}) ÷ ${f} = ${F(M.w*l.sq*Math.max(10,n*1000-f)/f/10,1)} cm`,'How wide a thing fills the picture at the nearest focus. Simple lens formula for the full width of the mode. Macro and wide lenses can be off by 10% or more this close.'))}
+ else o.push(B('7. Close focus','Not published','So diopter and frame width are not worked out either.'));
+ o.push(H('How recording time is worked out'));
+ if(rec)o.push(B('10. Data rate',typeof v==='object'?`${F(R,1)} Mb/s, fixed for this frame rate`:`${F(v,0)} × ${S.fps} ÷ 24 = ${F(R,1)} Mb/s`,(typeof v==='object'?'The camera has a fixed rate for each frame rate. ':'Every frame takes the same space, so twice the frames is twice the data. ')+(own?'Your own figure.':M.e?'This mode is partly worked out, not published.':'Published figure.')),
+ B('11. Storage',`${F(R,1)} × 3,600 ÷ 8,000 = ${F(gbh,1)} GB per hour<br>${F(S.need)} h × ${F(gbh,1)} = ${F(S.need*gbh/1000,2)} TB, ${Math.ceil(S.need*gbh/S.gb/u)} × ${F(S.gb,0)} GB`,'8,000 turns megabits into gigabytes. Cards are rounded up. This is one copy: multiply by your number of backups.'),
+ B('12. Recording time',`${F(S.gb,0)} × ${F(u*100)}% × 8,000 ÷ ${F(R,1)} = ${F(min*60,0)} s<br>One card: ${T(min)}<br>${S.num} card${S.num>1?'s':''}: ${T(min*S.num)}`,'The percentage is the part of a card you can really fill after formatting. 1 GB here is 1,000 MB, as printed on the card. A computer shows a smaller number for the same card. '+(P?`${P[1]} published times for this camera were compared. The largest difference is ${P[2]}%.`:'No full table of published times exists to compare with.')));
+ else o.push(B('10. Data rate','Not calculated',over?`${own?'This mode':esc(S.cod)} stops at ${LM} fps. Lower the frame rate.`:R===0?'This format does not record at this frame rate.':'Choose a format or enter a data rate.'));
+ const RF=Object.entries(M.r);if(RF.length)o.push(`<div class="w"><h3>13. Every recording format in ${esc(M.n)} at ${S.fps} fps</h3><p style="margin:0 0 6px">The same two formulas for each format. The chosen format is marked.</p><div class="tw"><table><thead><tr><th>Format</th><th>Published rate</th><th>Rate at ${S.fps} fps</th><th>Per hour</th><th>Usable share</th><th>One ${F(S.gb,0)} GB card</th><th>${S.num} card${S.num>1?'s':''}</th></tr></thead><tbody>${RF.map(([k,x])=>{const q=rate(x,S.fps),u2=share(C,k,S.gb),t=S.gb*u2*8000/q/60;const lm=lim(M,k,S.gb);if(S.fps>lm+.01)return`<tr class="${k===S.cod?'me':''}"><td data-l="Format">${esc(k)}</td><td data-l="Not available" colspan="6">stops at ${lm} fps${lm<lim(M,k,1e5)?' on this card size':''}</td></tr>`;if(!q)return`<tr class="${k===S.cod?'me':''}"><td data-l="Format">${esc(k)}</td><td data-l="Not available" colspan="6">does not record at ${S.fps} fps</td></tr>`;return`<tr class="${k===S.cod?'me':''}"><td data-l="Format">${esc(k)}</td><td data-l="Published rate">${typeof x==='object'?'fixed steps':F(x,0)+' Mb/s at 24 fps'}</td><td data-l="Rate at ${S.fps} fps">${F(q,1)} Mb/s</td><td data-l="Per hour">${F(q*.45,1)} GB</td><td data-l="Usable share">${F(u2*100)}%</td><td data-l="One ${F(S.gb,0)} GB card">${T(t)}</td><td data-l="${S.num} card${S.num>1?'s':''}">${T(t*S.num)}</td></tr>`}).join('')}</tbody></table></div>${M.m?`<p>${S.fps>M.m?'<b>This mode stops at '+M.m+' fps.</b>':'This mode records up to '+M.m+' fps. Some formats can stop lower.'}</p>`:''}</div>`);
+ o.push(H('Good to know','True for every lens and camera in the tool.'),...DX.map(([h,t])=>`<div><h3>${h}</h3><p>${t}</p></div>`));
+ const K=[[l.src,l.s+': image circle'],l.cp?['https://cineplanet.tv','cineplanet.tv: lens list and close focus']:0,l.cs||l.x2||l.cp&&l.ck?['https://www.robertcmorton.com/lens-database/','Second lens database: close focus and circle']:0,[C.src,C.n+': camera figures'],...(DATA.refs||[]).filter(x=>x[2]&&new RegExp(x[2]).test(C.n)).map(x=>[x[1],x[0]])].filter(x=>x&&x[0]);
+ o.push(`<div class="w"><h3>Resource links</h3><ul>${[...new Map(K.map(k=>[k[0],k])).values()].map(k=>`<li>${A(k[0],k[1])}</li>`).join('')}</ul>${l.src?'':'<p>No link is stored for this lens’s image circle.</p>'}<p>Figures last checked: ${esc(new Date(DATA.checked).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))}.</p></div>`);
+ $('dcx').innerHTML=o.join('')}
+function radar(l,f,W){const a=Math.atan(W/2/f),X=95,Y=106,rr=d=>18+82*Math.min(1,pos(d)/96),p=(r,t)=>`${(X+r*Math.sin(t)).toFixed(1)} ${(Y-r*Math.cos(t)).toFixed(1)}`,q=rr(S.d);
+ $('radar').innerHTML=`<svg viewBox="0 0 190 112"><g fill="none" stroke="#62e6a1" stroke-opacity=".4">${[.5,1,3,12].map(d=>`<path d="M${X-rr(d)} ${Y}a${rr(d)} ${rr(d)} 0 0 1 ${2*rr(d)} 0"/>`).join('')}<path d="M-5 ${Y}h200M${X} ${Y}V4"/></g><path d="M${X} ${Y}L${p(100,-a)}A100 100 0 0 1 ${p(100,a)}z" fill="#62e6a1" fill-opacity=".28" stroke="#62e6a1"/><path id="swp" d="M${X} ${Y}V6" stroke="#cdf7de" stroke-opacity=".5" style="transform-origin:${X}px ${Y}px"/><circle cx="${X}" cy="${Y-q}" r="4.500" fill="#ff6a55"/></svg><span>View <b>${(a*360/Math.PI).toFixed(1)}°</b><br>Subject <b>${m2(S.d)}</b></span>`}
+on('tag','click',e=>{if(!e.target.closest('#chk'))return;const T=DATA.test,dif=LENSES.filter(l=>l.cf2);
+ $('dlg').innerHTML='<h2 id="dh">Test version: what to check</h2>'+T.map(([h,a])=>`<h3>${esc(h)}</h3><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')+`<h3>Close focus where a second source disagrees (${dif.length})</h3><ul>${dif.map(l=>`<li>${esc(name(l))}: Cineplanet ${m2(l.cf)}, other ${m2(l.cf2)}</li>`).join('')}</ul><button type="button" id="dc">Close</button>`;$('dlg').showModal();$('dlg').scrollTop=0});
+on('dlg','click',e=>{if(e.target.id==='dc'||e.target===$('dlg'))$('dlg').close()});
+const start=async d=>{if(d&&d.lens)Object.assign(S,d);
+ for(const x of['focus','xmas'])document.body.classList.toggle(x,S.theme===x);tex();
+ try{const q=await fetch('data.json',{cache:'no-cache'});if(!q.ok)throw 0;DATA=await q.json()}catch(e){$('list').innerHTML='<p>The lens list did not load. Reload the page.</p>';return}
+ CAMS=DATA.cameras;LENSES=DATA.lenses.flatMap(g=>g.l.map(l=>({...g,...l,l:0,id:[g.s,l.f,l.t,l.v||'',l.cf].join('|')})));
+ if(!LENSES.some(l=>l.id===S.lens)){const l=LENSES.find(l=>l.s==='Angenieux EZ S35'&&l.f[0]===30)||LENSES[0];S.lens=l.id;S.z=Array.isArray(l.f)?l.f[0]:35}
+ CAMS.sort((a,b)=>a.n.localeCompare(b.n,'en',{numeric:true}));if(!CAMS[S.cam])S.cam=Math.max(0,CAMS.findIndex(c=>c.n==='Sony BURANO'));if(!CAMS[S.cam].m[S.mode])S.mode=0;$('q').value=S.q;list();draw()};
+hot?.snapshot(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
