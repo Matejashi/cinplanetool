@@ -470,6 +470,11 @@ header .dot{width:14px;height:14px;border-radius:50%;flex:none}.dot.none{border:
 #dcc.open~#wake{display:none}
 #mm>div{padding:10px!important}.ms-row{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;font-size:13px}.ms-row b{font-size:12px}.ms-bar{height:8px;border-radius:4px;background:color-mix(in srgb,var(--soft-ink) 22%,transparent);overflow:hidden}.ms-bar i{display:block;height:100%}#mm #mReset{min-height:34px;border:0;background:transparent;color:var(--soft-ink);font-size:13px;text-decoration:underline;flex:none;box-shadow:none}
 .sch .xseg{display:flex}.sch .stat span{display:block;line-height:1.2;letter-spacing:-.02em}#calcCard .two input[type=date]{font-size:13px;padding:6px 6px;letter-spacing:-.02em}body.xmas .sch :is(.btn.pri,.seg button.on){background-image:none}
+/* several marks on one day: one row each */
+.sch .glass.many{--h:calc((100% - 8px - (var(--n) - 1)*2px)/var(--n));top:calc(4px + var(--i)*(var(--h) + 2px));bottom:auto;height:var(--h);border-radius:6px;box-shadow:none}.sch .glass.many.jl{border-top-left-radius:0;border-bottom-left-radius:0}.sch .glass.many.jr{border-top-right-radius:0;border-bottom-right-radius:0}
+.sch .glass .tag{left:5px;right:4px;bottom:3px;font-style:normal;line-height:1.15;color:var(--ink)}.sch .glass.many .tag{bottom:auto;top:50%;transform:translateY(-50%);left:32px;font-size:min(11px,calc(30px - var(--n)*5px))}
+.sch .glass.dim{opacity:.32}.sch .glass.act{border-color:var(--c);border-width:2px;background-color:color-mix(in srgb,var(--c) 78%,transparent)}.sch .glass.act.jl{border-left:0}.sch .glass.act.jr{border-right:0}
+#projList li{display:flex;align-items:center;gap:2px}#projList li>[data-p]{flex:1;min-width:0}#projList .det{flex:none;width:auto;border:0;background:transparent;color:var(--soft-ink);font-size:12px;text-decoration:underline;min-height:40px;padding:0 6px}#projList .det:hover{color:var(--brand)}
 /* pages */
 body.cal #wrap{height:calc(100dvh/var(--k,1))}
 body:not(.cal) #cal,body:not(.cal) #ctabs,body:not(.cal) #gate,body.cal main,body.cal #tabs,body.cal #dcc{display:none!important}
@@ -506,6 +511,7 @@ body.xmas .sch :is(.day,.stat){background-color:rgba(255,255,255,.05);background
  /* wake up has its own strip between the page and the bottom menu, so it never covers anything */
  #wake,body.cal #wake{bottom:62px;height:28px;min-height:0;padding:0 14px;line-height:26px;z-index:43}
  body.focus #calTitle{font-size:13px!important;letter-spacing:.02em}
+ .sch .glass.many .tag{display:none}.sch .glass .tag{font-size:10px;letter-spacing:-.02em;bottom:2px;left:3px;right:0}#projList .det{font-size:13px;min-height:44px;padding:0 10px}
  #gate{padding-top:112px!important}body.cal.gated #wake{bottom:10px}#dcs{max-width:none;white-space:normal}
  #lensCard #q{min-height:40px}
 }
@@ -939,7 +945,7 @@ $('projBtn').onclick=e=>{e.stopPropagation();const m=$('pMenu');if(!S.profile){C
   m.innerHTML=projects().map(p=>`<button data-p="${esc(p.id)}"><span class="dot" style="background-color:${esc(p.color)}"></span><span class="pn">${esc(p.name)}</span>${p.locked&&wordOn()&&!S.unlocked.has(p.id)?lockSvg:''}</button>`).join('')+Object.entries(S.links).map(([c,l])=>`<button data-p="L:${esc(c)}"><span class="dot" style="background-color:${esc(l.color)}"></span><span class="pn">${esc(S.shared[c]?.name||'…')}<small>from ${esc(S.shared[c]?.ownerName||'…')}</small></span></button>`).join('')+(S.active?'<button data-p="">No project</button>':'')+(role()==='guest'?'':'<button data-new="1">+ New project</button>');
   m.hidden=false;const r=b=>b.getBoundingClientRect();m.style.minWidth=''};
 $('pMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('pMenu').hidden=true;if(b.dataset.new){$('newProj').click();return}const id=b.dataset.p;
-  const set=()=>{S.active=id||null;S.kind=null;if(id&&S.items[id])S.color=S.items[id].color;softRefresh()};set()};
+  const set=()=>{S.active=id||null;S.kind=null;if(id&&S.items[id])S.color=S.items[id].color;softRefresh();showDates(id,true)};set()};
 document.addEventListener('click',e=>{if(!e.target.closest('#pMenu'))$('pMenu').hidden=true});
 
 /* ---------------- expanded list: lenses and cameras typed in by people ---------------- */
@@ -999,16 +1005,22 @@ const wordOn=()=>false;
 const isOpen=id=>{if(id?.startsWith('L:'))return true;const p=proj(id);return !!p&&(!p.locked||!wordOn()||S.unlocked.has(id))};
 const lockSvg='<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function renderProjects(){const ps=projects(),ls=Object.entries(S.links).sort((a,b)=>(a[1].added||0)-(b[1].added||0));
-  $('projList').innerHTML=ps.map(p=>`<li><button data-p="${esc(p.id)}" class="${p.id===S.active?'on':''}"><span class="dot" style="background-color:${esc(p.color)}"></span><span class="pn">${esc(p.name)}${p.shareCode?'<small>shared with client</small>':''}</span>${p.locked&&wordOn()&&!S.unlocked.has(p.id)?lockSvg:''}</button></li>`).join('')+
-    ls.map(([c,l])=>{const sh=S.shared[c];return `<li><button data-p="L:${esc(c)}" class="${'L:'+c===S.active?'on':''}"><span class="dot" style="background-color:${esc(l.color)}"></span><span class="pn">${esc(sh?.name||'Loading…')}<small>from ${esc(sh?.ownerName||'…')}</small></span></button></li>`}).join('');
+  $('projList').innerHTML=ps.map(p=>`<li><button data-p="${esc(p.id)}" class="${p.id===S.active?'on':''}"><span class="dot" style="background-color:${esc(p.color)}"></span><span class="pn">${esc(p.name)}${p.shareCode?'<small>shared with client</small>':''}</span>${p.locked&&wordOn()&&!S.unlocked.has(p.id)?lockSvg:''}</button><button type="button" class="det" data-det="${esc(p.id)}">Details</button></li>`).join('')+
+    ls.map(([c,l])=>{const sh=S.shared[c];return `<li><button data-p="L:${esc(c)}" class="${'L:'+c===S.active?'on':''}"><span class="dot" style="background-color:${esc(l.color)}"></span><span class="pn">${esc(sh?.name||'Loading…')}<small>from ${esc(sh?.ownerName||'…')}</small></span></button><button type="button" class="det" data-det="L:${esc(c)}">Details</button></li>`}).join('');
   $('projEmpty').hidden=ps.length+ls.length>0;$('projList').hidden=!(ps.length+ls.length);
   const t=today();const due=ps.filter(p=>p.reminder?.date&&p.reminder.date<=t&&!p.reminder.done);
   chip();$('due').innerHTML=due.map(p=>`<div class="duei"><b>${isOpen(p.id)?esc(p.name):'Locked project'}</b>${isOpen(p.id)&&p.reminder.note?' · '+esc(p.reminder.note):''} <button class="btn sm" data-done="${esc(p.id)}" style="min-height:28px;margin-left:4px">Done</button></div>`).join('')}
-$('projList').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const id=b.dataset.p;
-  if(id.startsWith('L:')){S.active=id;S.kind=null;softRefresh();openLinked(id.slice(2));return}
-  activate(id)});
+$('projList').addEventListener('click',e=>{const b=e.target.closest('[data-p],[data-det]');if(!b)return;const id=b.dataset.p||b.dataset.det,L=id.startsWith('L:');
+  S.active=id;S.kind=null;if(!L)S.color=S.items[id].color;softRefresh();
+  if(b.dataset.det){L?openLinked(id.slice(2)):openProject(id);return}showDates(id,true)});
 $('due').addEventListener('click',e=>{const b=e.target.closest('[data-done]');if(!b)return;const id=b.dataset.done;upd(id,{reminder:{...S.items[id].reminder,done:true}},true);wReminder(id,null);renderProjects()});
 function activate(id){S.active=id;S.kind=null;S.color=S.items[id].color;softRefresh();openProject(id)}
+/* choosing a project shows its dates: the month it is in, its marks bright and the others faded */
+function showDates(id,go){if(!id)return;const own=allMarks().filter(k=>k.project===id||k.lk===id).sort((a,b)=>a.start<b.start?-1:1);
+  const nm=id.startsWith('L:')?S.shared[id.slice(2)]?.name:S.items[id]?.name;
+  if(!own.length){toast('No dates marked for '+(nm||'this project')+' yet. Drag across the days to mark them.')}
+  else{const m=ymd(S.month).slice(0,7);if(!own.some(k=>k.start.slice(0,7)<=m&&k.end.slice(0,7)>=m)){const t=today(),k=own.find(k=>k.end>=t)||own[own.length-1],d=parse(k.start);S.month=new Date(d.getFullYear(),d.getMonth(),1)}}
+  renderCal();if(go&&innerWidth<=900)$('ctabs').querySelector('[data-v=calCard]').click()}
 $('newProj').addEventListener('click',()=>{const c=nextColor();
   openModal(`<h2>New project</h2><form id="nf"><label class="lbl" for="nName">Project name</label><input type="text" id="nName" required><label class="lbl">Colour</label><div class="swatches" id="nCol">${COLORS.map(x=>`<button type="button" class="sw${x===c?' on':''}" data-c="${x}" style="background-color:${x}" aria-label="Colour"></button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" id="nc">Cancel</button><button class="btn pri">Create</button></div></form>`);
   let col=c;$('nCol').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$('nCol').querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===b))};
@@ -1125,30 +1137,35 @@ $('colors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if
 function renderMarkFor(){const ps=projects().filter(p=>isOpen(p.id));const own=S.active&&!S.active.startsWith('L:')&&isOpen(S.active)?S.active:'';
   $('markFor').innerHTML='<optgroup label="Calendar marks"><option value="">No project</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'</optgroup><optgroup label="Calculator dates"><option value="@pause">Pause dates</option><option value="@test">Test days</option><option value="@travel">Travel days</option></optgroup>';
   $('markFor').value=S.kind?'@'+S.kind:own;$('markFor').disabled=!!S.active?.startsWith('L:')}
-$('markFor').addEventListener('change',e=>{const v=e.target.value;if(v.startsWith('@')){S.kind=v.slice(1);return}S.kind=null;S.active=v||null;if(v)S.color=S.items[v].color;softRefresh()});
+$('markFor').addEventListener('change',e=>{const v=e.target.value;if(v.startsWith('@')){S.kind=v.slice(1);return}S.kind=null;S.active=v||null;if(v)S.color=S.items[v].color;softRefresh();showDates(v)});
 $('toolSeg').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tool=b.dataset.t;S.anchor=null;$('toolSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('grid').classList.toggle('drag',S.tool==='drag'||S.tool==='erase');renderCal()});
 $('prev').onclick=()=>{S.month=new Date(S.month.getFullYear(),S.month.getMonth()-1,1);renderCal()};
 $('next').onclick=()=>{S.month=new Date(S.month.getFullYear(),S.month.getMonth()+1,1);renderCal()};
 $('todayBtn').onclick=()=>{const d=new Date();S.month=new Date(d.getFullYear(),d.getMonth(),1);renderCal()};
 $('dow').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div>${d}</div>`).join('');
 function allMarks(){const own=marks().map(m=>({...m,label:m.project&&isOpen(m.project)?proj(m.project)?.name:''}));
-  const lk=[];for(const c in S.links){const sh=S.shared[c];if(!sh?.marks)continue;sh.marks.forEach((m,i)=>lk.push({id:'L'+c+i,start:m.start,end:m.end,color:S.links[c].color,label:sh.name,created:S.links[c].added||0}))}
+  const lk=[];for(const c in S.links){const sh=S.shared[c];if(!sh?.marks)continue;sh.marks.forEach((m,i)=>lk.push({id:'L'+c+i,lk:'L:'+c,start:m.start,end:m.end,color:S.links[c].color,label:sh.name,created:S.links[c].added||0}))}
   return[...own,...lk].sort((a,b)=>(a.created||0)-(b.created||0))}
 function renderCal(){if(!S.profile)return;const m=S.month;
   $('calTitle').textContent=m.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   const off=(new Date(m.getFullYear(),m.getMonth(),1).getDay()+6)%7;const startS=ymd(new Date(m.getFullYear(),m.getMonth(),1-off));
   const ms=allMarks();const t=today();const x=ctx(),C=x.calc;const inCalc=C.start&&C.end&&C.start<=C.end;
+  /* marks that overlap share the day: each one gets its own row, the same marks of one project count as one */
+  const act=S.active,isA=k=>k.project===act||(act?.startsWith('L:')&&k.lk===act),segs=[];
+  for(const k of ms){const key=(k.lk||k.project||'')+k.color;let g={key,start:k.start,end:k.end,color:k.color,label:k.label,on:!act||!!isA(k)};
+    for(let i=segs.length-1;i>=0;i--){const o=segs[i];if(o.key===key&&o.start<=addD(g.end,1)&&addD(o.end,1)>=g.start){g.start=o.start<g.start?o.start:g.start;g.end=o.end>g.end?o.end:g.end;segs.splice(i,1)}}segs.push(g)}
+  segs.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:a.end>b.end?-1:1);
+  let cl=[],ce='';const seal=()=>{const n=cl.reduce((v,g)=>Math.max(v,g.ln+1),0);cl.forEach(g=>g.n=n);cl=[]};
+  for(const g of segs){if(cl.length&&g.start>ce)seal();if(!cl.length)ce='';const used=new Set(cl.filter(o=>o.end>=g.start).map(o=>o.ln));g.ln=0;while(used.has(g.ln))g.ln++;cl.push(g);if(g.end>ce)ce=g.end}seal();
   let h='';
-  for(let i=0;i<42;i++){const s=addD(startS,i),d=parse(s),col=i%7,row=Math.floor(i/7);const dm=ms.filter(k=>k.start<=s&&s<=k.end);let g='',tag='',more='';
-    if(dm.length){const top=dm[dm.length-1];const jl=col>0&&top.start<=addD(s,-1),jr=col<6&&addD(s,1)<=top.end;
-      g=`<i class="glass${jl?' jl':''}${jr?' jr':''}" style="--c:${esc(top.color)};background-position:${-col*113}px ${-row*71}px"></i>`;
-      if(!jl&&top.label)tag=`<span class="tag">${esc(top.label)}</span>`;
-      if(dm.length>1)more='<span class="more">'+dm.slice(0,-1).slice(-3).map(k=>`<i style="--c:${esc(k.color)}"></i>`).join('')+'</span>'}
+  for(let i=0;i<42;i++){const s=addD(startS,i),d=parse(s),col=i%7,row=Math.floor(i/7);const dm=segs.filter(k=>k.start<=s&&s<=k.end);let g='';
+    for(const k of dm){const jl=col>0&&k.start<s,jr=col<6&&k.end>s,n=k.n,many=n>1;
+      g+=`<i class="glass${jl?' jl':''}${jr?' jr':''}${k.on?'':' dim'}${act&&k.on?' act':''}${many?' many':''}" style="--c:${esc(k.color)};--n:${n};--i:${k.ln};background-position:${-col*113}px ${-row*71}px">${!jl&&k.label?`<span class="tag">${esc(k.label)}</span>`:''}</i>`}
     const cls=['day'];if(d.getMonth()!==m.getMonth())cls.push('out');if(s===t)cls.push('today');if(S.anchor===s)cls.push('anchor');
     const kd=kindOf(C,s);let kb='';
     if(kd){cls.push('k-'+kd);kb=`<span class="kb" style="--k:var(--k-${kd})"></span><span class="kt" style="--k:var(--k-${kd})">${KN[kd]}</span>`}
     else if(inCalc&&s>=C.start&&s<=C.end){cls.push('inr');if(isShootW(s,C,x.pattern))cls.push('shoot')}
-    h+=`<div class="${cls.join(' ')}" style="background-position:${-col*131}px ${-row*89}px" data-d="${s}" role="button" tabindex="0" aria-label="${d.toDateString()}${kd?', '+KN[kd]:''}"><span class="n">${d.getDate()}</span>${g}${more}${tag}${kb}</div>`}
+    h+=`<div class="${cls.join(' ')}" style="background-position:${-col*131}px ${-row*89}px" data-d="${s}" role="button" tabindex="0" aria-label="${d.toDateString()}${kd?', '+KN[kd]:''}"><span class="n">${d.getDate()}</span>${g}${kb}</div>`}
   $('grid').innerHTML=h}
 const grid=$('grid');
 const ro=()=>!!S.active?.startsWith('L:')||document.body.classList.contains('guest');
