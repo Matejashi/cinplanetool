@@ -233,9 +233,10 @@ const LO=.05,HI=12,pos=d=>d===Infinity?100:Math.min(100,Math.max(0,Math.log(d/LO
 const NM=(C,M,k)=>C.m.map((x,i)=>[k in x.r?Math.abs(x.w-M.w)+Math.abs(x.h-M.h):1e9,i]).sort((a,b)=>a[0]-b[0])[0][1];
 const opt=(a,v)=>a.map(([t,x])=>`<option value="${esc(x)}"${String(x)===String(v)?' selected':''}>${esc(t)}</option>`).join('');
 
+const mks=l=>[l.mk||l.s.split(' ')[0],...(l.al||[])];
 function list(){const q=S.q.toLowerCase().split(/\s+/).filter(Boolean),g={};
- $('lt').value=S.lt;{const K=[...new Set(LENSES.filter(l=>S.src==='all'||l.cp).map(l=>l.mk||l.s.split(' ')[0]))].sort((a,b)=>a.localeCompare(b));if(S.mkr&&!K.includes(S.mkr))S.mkr='';$('mkr').innerHTML=opt([['All makers',''],...K.map(k=>[k,k])],S.mkr)}
- LENSES.filter(l=>(S.src==='all'||l.cp)&&(!S.mkr||(l.mk||l.s.split(' ')[0])===S.mkr)&&(!S.lt||(S.lt==='a'?l.sq>1:S.lt==='z'?Array.isArray(l.f):l.sq===1&&!Array.isArray(l.f)))&&q.every(w=>name(l).toLowerCase().includes(w))).forEach(l=>(g[l.s]??=[]).push(l));
+ $('lt').value=S.lt;{const K=[...new Set(LENSES.filter(l=>S.src==='all'||l.cp).flatMap(mks))].sort((a,b)=>a.localeCompare(b));if(S.mkr&&!K.includes(S.mkr))S.mkr='';$('mkr').innerHTML=opt([['All makers',''],...K.map(k=>[k,k])],S.mkr)}
+ LENSES.filter(l=>(S.src==='all'||l.cp)&&(!S.mkr||mks(l).includes(S.mkr))&&(!S.lt||(S.lt==='a'?l.sq>1:S.lt==='z'?Array.isArray(l.f):l.sq===1&&!Array.isArray(l.f)))&&q.every(w=>(name(l)+' '+mks(l).join(' ')).toLowerCase().includes(w))).forEach(l=>(g[l.s]??=[]).push(l));
  $('list').innerHTML=Object.entries(g).map(([s,a])=>`<h3>${esc(s)}</h3><div class="fl">${a.map(l=>`<button data-l="${esc(l.id)}" class="${l.id===S.lens?'on':''}" title="${esc(name(l))}">${fl(l)}${l.v?` <small>${esc(l.v)}</small>`:''}</button>`).join('')}</div>`).join('')||'<p class="muted">No lens matches this search.</p>';
  document.querySelectorAll('#src button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src))}
 function draw(){
