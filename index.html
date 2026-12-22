@@ -6,7 +6,7 @@
 <title>Cineplanet Tool</title>
 <script>
 /* Always the newest version: compares this page with version.txt and reloads once if it is older. */
-{const V='15d721a339',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
+{const V='ef5775d8a0',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const u=new URL(location.href);
   if(!/^[0-9a-f]{10}$/.test(t)||t===V||u.searchParams.get('v')===t)return;
   if(!first){const o=document.getElementById('ov'),a=document.activeElement;if(o&&!o.hidden||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return}
@@ -529,6 +529,9 @@ body.xmas .sch :is(.day,.stat){background-color:rgba(255,255,255,.05);background
 
 #toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;width:max-content}#toast button{flex:none;border:0;border-radius:8px;background:var(--brand);color:var(--btxt,#fff);font:700 14px var(--bf);min-height:36px;padding:0 14px;cursor:pointer}
 @media(max-width:900px){#toast button{min-height:44px}#toast{bottom:104px}}
+
+.dopt{display:grid;gap:6px}.dopt button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--field,transparent);color:var(--ink);font:600 15px var(--bf);cursor:pointer;text-align:left}.dopt button i{width:22px;height:6px;border-radius:3px;flex:none}.dopt button.on{border:2px solid var(--brand);padding:0 13px}.dopt button.on::after{content:"✓";margin-left:auto;color:var(--brand)}.sch .two[hidden]{display:none}
+.sch .kt.off{background-color:var(--panel);color:var(--soft-ink);border:1px solid var(--line)}body.focus .sch .kt.off{color:var(--soft-ink);background-color:#0b0f14}body.xmas .sch .kt.off{background-color:#1a2036}
 </style>
 <script>
 {
@@ -778,6 +781,11 @@ const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>'ABCDEFG
 const fmtD=s=>parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const fmtS=s=>parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const fmtSize=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const EVERY={on:5,off:0,weekly:false};
+/* start, end and the free days between come from the days marked for the project */
+function projCalc(p,pid){const c=p.calc=normCalc(p.calc),ms=marks().filter(m=>m.project===pid).sort((a,b)=>a.start<b.start?-1:1);if(!ms.length)return c;
+  const gaps=[];let end=ms[0].end;for(const m of ms){if(m.start>addD(end,1))gaps.push({start:addD(end,1),end:addD(m.start,-1)});if(m.end>end)end=m.end}
+  c.start=ms[0].start;c.end=end;c.gaps=gaps;return c}
 const emptyCalc=()=>({start:'',end:'',pause:[],test:[],travel:[]});
 const LOGO=()=>document.querySelector('#logo svg')?.outerHTML||'';
 const CP=window.CP,onCal=()=>document.body.classList.contains('cal');
@@ -816,7 +824,7 @@ function sharePerms(p){return{dates:true,calc:true,files:true,notes:true,...(p.s
 function shareData(pid){const p=S.items[pid],perms=sharePerms(p);
   const d={owner:S.uid||'local',ownerName:S.profile.name,name:p.name,color:p.color,perms,updated:Date.now(),marks:[],calc:null,pattern:null,clientNotes:'',files:[]};
   if(perms.dates)d.marks=marks().filter(m=>m.project===pid).map(m=>({start:m.start,end:m.end}));
-  if(perms.calc){d.calc=normCalc(p.calc);d.pattern=S.profile.pattern}
+  if(perms.calc){d.calc=projCalc(p,pid);d.pattern=p.pattern||EVERY}
   if(perms.notes)d.clientNotes=p.clientNotes||'';
   if(perms.files)d.files=(p.files||[]).filter(f=>f.url).map(f=>({name:f.name,size:f.size,type:f.type||'',url:f.url}));
   return d}
@@ -1130,11 +1138,11 @@ function openLinked(c,keep){const sh=S.shared[c],l=S.links[c];if(!l)return;
 function ctx(){const a=S.active;
   if(a?.startsWith('L:')){const sh=S.shared[a.slice(2)];return{calc:normCalc(sh?.calc),pattern:sh?.pattern||S.profile.pattern,ro:true,label:sh?.name||'',color:S.links[a.slice(2)]?.color}}
   const p=a&&isOpen(a)?proj(a):null;
-  if(p){p.calc=normCalc(p.calc);return{calc:p.calc,pattern:S.profile.pattern,ro:false,label:p.name,pid:a,color:p.color}}
-  return{calc:S.profile.calc,pattern:S.profile.pattern,ro:false,label:''}}
+  if(p){return{calc:projCalc(p,a),pattern:p.pattern||EVERY,ro:false,label:p.name,pid:a,color:p.color}}
+  return{calc:S.profile.calc,pattern:S.profile.gpattern||EVERY,ro:false,label:''}}
 function saveCtx(x){if(x.ro)return;if(x.pid)upd(x.pid,{calc:x.calc});else saveProfile()}
 function patOf(P){P=P||{};return{on:Math.max(1,+P.on||5),off:Math.max(0,+P.off||0),weekly:!!P.weekly}}
-function isShootW(s,calc,pattern){const{on,off,weekly}=patOf(pattern);const cyc=on+off;if(!off)return true;
+function isShootW(s,calc,pattern){const{on,off,weekly}=patOf(pattern);const cyc=on+off;if((calc.gaps||[]).some(r=>r.start<=s&&s<=r.end)||(calc.off||[]).includes(s))return false;if((calc.on||[]).includes(s)||!off)return true;
   if(weekly&&cyc===7)return(parse(s).getDay()+6)%7<on;const st=calc.start||s;return((diff(st,s))%cyc+cyc)%cyc<on}
 const inKind=(calc,k,s)=>(calc[k]||[]).some(r=>r.start<=s&&s<=r.end);
 const kindOf=(calc,s)=>KINDS.find(k=>inKind(calc,k,s))||null;
@@ -1182,7 +1190,7 @@ function renderCal(){if(!S.profile)return;const m=S.month;
     const cls=['day'];if(d.getMonth()!==m.getMonth())cls.push('out');if(s===t)cls.push('today');if(S.anchor===s)cls.push('anchor');
     const kd=kindOf(C,s);let kb='';
     if(kd){cls.push('k-'+kd);kb=`<span class="kb" style="--k:var(--k-${kd})"></span><span class="kt" style="--k:var(--k-${kd})">${KN[kd]}</span>`}
-    else if(inCalc&&s>=C.start&&s<=C.end){cls.push('inr');if(isShootW(s,C,x.pattern))cls.push('shoot')}
+    else if(inCalc&&s>=C.start&&s<=C.end){cls.push('inr');if(isShootW(s,C,x.pattern))cls.push('shoot');else if(!(C.gaps||[]).some(r=>r.start<=s&&s<=r.end))kb='<span class="kt off">Day off</span>'}
     h+=`<div class="${cls.join(' ')}" style="background-position:${-col*131}px ${-row*89}px" data-d="${s}" role="button" tabindex="0" aria-label="${d.toDateString()}${kd?', '+KN[kd]:''}"><span class="n">${d.getDate()}</span>${g}${kb}</div>`}
   $('grid').innerHTML=h}
 const grid=$('grid');
@@ -1190,30 +1198,45 @@ const ro=()=>!!S.active?.startsWith('L:')||document.body.classList.contains('gue
 grid.addEventListener('pointerdown',e=>{const c=e.target.closest('.day');if(!c||e.button>0||ro()||role()==='guest')return;
   if(S.tool==='drag'||S.tool==='erase'){S.drag={a:c.dataset.d,b:c.dataset.d};try{grid.setPointerCapture(e.pointerId)}catch(_){}paintSel();e.preventDefault()}});
 grid.addEventListener('pointermove',e=>{if(!S.drag)return;const c=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.day');if(c&&c.dataset.d!==S.drag.b){S.drag.b=c.dataset.d;paintSel()}});
-grid.addEventListener('pointerup',()=>{if(!S.drag)return;const{a,b}=S.drag;S.drag=null;const lo=a<b?a:b,hi=a<b?b:a;if(S.tool==='erase')eraseRange(lo,hi);else addMark(lo,hi);renderCal()});
+grid.addEventListener('pointerup',()=>{if(!S.drag)return;const{a,b}=S.drag;S.drag=null;const lo=a<b?a:b,hi=a<b?b:a;if(S.tool==='erase')eraseRange(lo,hi);else if(lo===hi&&mineOn(lo)){renderCal();dayMenu(lo);return}else addMark(lo,hi);renderCal()});
 grid.addEventListener('pointercancel',()=>{S.drag=null;renderCal()});
 function paintSel(){const{a,b}=S.drag;const lo=a<b?a:b,hi=a<b?b:a;grid.querySelectorAll('.day').forEach(c=>c.classList.toggle('sel',c.dataset.d>=lo&&c.dataset.d<=hi))}
 grid.addEventListener('click',e=>{const c=e.target.closest('.day');if(!c)return;if(ro()){toast('This project is shared with you — only its owner can change the dates.');return}dayAct(c.dataset.d)});
 grid.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const c=e.target.closest('.day');if(!c||ro())return;e.preventDefault();const s=c.dataset.d;
-  if(S.tool==='drag'){addMark(s,s);renderCal()}else if(S.tool==='erase'){eraseRange(s,s);renderCal()}else dayAct(s)});
+  if(S.tool==='drag'){if(mineOn(s)){dayMenu(s);return}addMark(s,s);renderCal()}else if(S.tool==='erase'){eraseRange(s,s);renderCal()}else dayAct(s)});
 function dayAct(s){
   if(S.tool==='click'){if(!S.anchor){S.anchor=s;renderCal();return}const a=S.anchor;S.anchor=null;addMark(a<s?a:s,a<s?s:a);renderCal()}
   else if(S.tool==='single'){if(S.kind){if(inKind(ctx().calc,S.kind,s))eraseRange(s,s);else addMark(s,s,true);renderCal();return}
     const p0=S.active&&isOpen(S.active)?S.active:null;if(marks().some(m=>m.start<=s&&s<=m.end&&(m.project||null)===p0))eraseRange(s,s);else addMark(s,s,true);renderCal()}}
 function addMark(lo,hi,noCalc){if(S.kind){addKind(S.kind,lo,hi);return}const p=S.active&&isOpen(S.active)?S.active:null;
   putItem('m_'+uid(),{kind:'mark',start:lo,end:hi,color:S.color,project:p,created:Date.now()});
+  if(p){saveCtx(ctx());renderCalc(true);return}
   if(!noCalc&&$('cLink').checked){const x=ctx();x.calc.start=lo;x.calc.end=hi;saveCtx(x);renderCalc(true)}}
+function clearDays(C,lo,hi,keep){for(const k of KINDS){const out=[];(C[k]||[]).forEach(r=>{if(r.end<lo||r.start>hi){out.push(r);return}if(r.start<lo)out.push({start:r.start,end:addD(lo,-1)});if(r.end>hi)out.push({start:addD(hi,1),end:r.end})});C[k]=out}
+  for(const k of['on','off'])C[k]=(C[k]||[]).filter(d=>d<lo||d>hi)}
+/* one day of a project: what it is */
+function dayMenu(s){const id=S.active,x=ctx(),C=x.calc,now=kindOf(C,s)||(isShootW(s,C,x.pattern)?'shoot':'off');
+  const O=[['shoot','Shooting day','var(--brand)'],['off','Day off','color-mix(in srgb,var(--soft-ink) 55%,transparent)'],['pause','Pause','var(--k-pause)'],['test','Test','var(--k-test)'],['travel','Travel','var(--k-travel)']];
+  openModal(`<h2>${parse(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h2><p class="muted" style="margin:2px 0 10px">${esc(x.label)}</p><div class="dopt" id="dOpt">${O.map(([k,n,c])=>`<button type="button" data-k="${k}" class="${k===now?'on':''}" aria-pressed="${k===now}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>
+  <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn warn" id="dyRm" type="button">Remove this day</button><button class="btn" id="dyNo" type="button">Cancel</button></div>`,{noFocus:true});
+  $('dyNo').onclick=closeModal;$('dyRm').onclick=()=>{closeModal();eraseRange(s,s);renderCal()};
+  $('dOpt').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||S.active!==id)return;const k=b.dataset.k,y=ctx(),D=y.calc;closeModal();clearDays(D,s,s);
+    if(k==='shoot')D.on=[...D.on,s];else if(k==='off')D.off=[...D.off,s];else{const L=[...D[k],{start:s,end:s}].sort((a,b)=>a.start<b.start?-1:1),o=[];for(const r of L){const l=o[o.length-1];if(l&&r.start<=addD(l.end,1)){if(r.end>l.end)l.end=r.end}else o.push({...r})}D[k]=o}
+    saveCtx(y);renderCalc(true);renderCal();toast(parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+': '+O.find(o=>o[0]===k)[1])}}
+const mineOn=s=>!S.kind&&S.active&&isOpen(S.active)&&marks().some(m=>m.project===S.active&&m.start<=s&&s<=m.end);
 const eraseWho=()=>S.active&&isOpen(S.active)?S.active:null;
 function eraseHint(){if(S.kind)return;const w=eraseWho();toast(w?'Erase removes only the dates of '+proj(w).name+'. Everything else stays.':'Erase removes only marks without a project. Project dates stay.')}
 /* only the chosen project loses dates; with no project chosen, only the marks that belong to no project */
 function eraseRange(lo,hi){if(S.kind){cutKind(S.kind,lo,hi);return}
   const who=eraseWho(),x=ctx(),C=x.calc,back=[],made=[];let calc0=null;
+  const own=who?JSON.stringify(C):null,kinds=who&&KINDS.some(k=>(C[k]||[]).some(r=>r.end>=lo&&r.start<=hi));
   const hit=marks().filter(m=>m.end>=lo&&m.start<=hi),mine=hit.filter(m=>(m.project||null)===who);
-  if(!mine.length){const o=[...new Set(hit.map(m=>m.project?proj(m.project)?.name:'').filter(Boolean))];
+  if(!mine.length&&!kinds){const o=[...new Set(hit.map(m=>m.project?proj(m.project)?.name:'').filter(Boolean))];
     if(hit.length)toast(o.length?'Nothing erased. These days belong to '+o.join(', ')+'. Press that project first, then erase.':'Nothing erased. This mark has no project. Choose “No project” first, then erase.');return}
-  if($('cLink').checked&&!x.ro&&C.start&&C.end&&lo<=C.end&&hi>=C.start){calc0=JSON.stringify(C);if(lo<=C.start&&hi>=C.end){C.start=C.end=null}else if(lo<=C.start)C.start=addD(hi,1);else if(hi>=C.end)C.end=addD(lo,-1);saveCtx(x);renderCalc(true)}
+  if(!who&&$('cLink').checked&&!x.ro&&C.start&&C.end&&lo<=C.end&&hi>=C.start){calc0=JSON.stringify(C);if(lo<=C.start&&hi>=C.end){C.start=C.end=null}else if(lo<=C.start)C.start=addD(hi,1);else if(hi>=C.end)C.end=addD(lo,-1);saveCtx(x);renderCalc(true)}
   mine.forEach(m=>{const{id,...v}=m;back.push([id,v]);if(m.start<lo)putItem(id,{...v,end:addD(lo,-1)});else putItem(id,null);
     if(m.end>hi){const n='m_'+uid();made.push(n);putItem(n,{...v,start:addD(hi,1),created:Date.now()})}});
+  if(who){calc0=own;clearDays(C,lo,hi);if(!marks().some(m=>m.project===who)){C.start=C.end='';C.gaps=[]}saveCtx(ctx());renderCalc(true)}
   toast((who?'Erased from '+proj(who).name:'Erased')+': '+(lo===hi?fmtS(lo):fmtS(lo)+' – '+fmtS(hi))+'.','Undo',()=>{ /* eraseUndo */
     made.forEach(n=>putItem(n,null));back.forEach(([i,v])=>{if(!v.project||S.items[v.project])putItem(i,v)});
     if(calc0){if(x.pid){if(S.items[x.pid])upd(x.pid,{calc:JSON.parse(calc0)},true)}else{S.profile.calc=JSON.parse(calc0);saveProfile()}}softRefresh()})}
@@ -1221,11 +1244,11 @@ function eraseRange(lo,hi){if(S.kind){cutKind(S.kind,lo,hi);return}
 /* ---------------- calculator ---------------- */
 function renderCalcFor(){const x=ctx();$('calcFor').innerHTML=x.label?`<span class="dot" style="background-color:${esc(x.color||'#999')}"></span><b>${esc(x.label)}</b>${x.ro?'<span class="muted">· shared with you</span>':''}<button type="button" id="cfx" aria-label="Show general calculator">×</button>`:'<span class="muted">General — pick a project to save its own dates</span>'}
 $('calcFor').addEventListener('click',e=>{if(e.target.id==='cfx'){S.active=null;S.kind=null;softRefresh()}});
-function renderCalc(fill){if(!S.profile)return;chip();const x=ctx(),C=x.calc,P=patOf(S.profile.pattern);renderCalcFor();
+function renderCalc(fill){if(!S.profile)return;chip();const x=ctx(),C=x.calc;renderCalcFor();
   if(fill!==false){$('cStart').value=C.start||'';$('cEnd').value=C.end||''}
-  $('cStart').disabled=$('cEnd').disabled=x.ro;$('cLinkRow').hidden=x.ro;
+  $('cStart').disabled=$('cEnd').disabled=x.ro;$('cLinkRow').hidden=x.ro||!!x.pid;
   $('kinds').innerHTML=KINDS.map(k=>{const L=C[k]||[],n=kindDays(C,k).size;return `<div class="krow" style="--k:var(--k-${k})"><span class="sq"></span><b>${KN[k]}</b><span class="kch">${L.map((r,i)=>`<span class="chip">${r.start===r.end?fmtS(r.start):fmtS(r.start)+' – '+fmtS(r.end)}${x.ro?'':`<button type="button" data-rm="${k}:${i}" aria-label="Remove">×</button>`}</span>`).join('')}</span><span class="cnt">${n} d</span>${x.ro?'':`<button type="button" class="plus" data-add="${k}" aria-label="Add ${KN[k]} dates">+</button>`}</div>`}).join('');
-  const pp=patOf(x.pattern);$('patSum').textContent=pp.on+' on / '+pp.off+' off'+(pp.on+pp.off===7&&pp.weekly?' · weekly':'')+' ›';
+  const pp=patOf(x.pattern);$('patSum').textContent=!pp.off?'every marked day ›':pp.on+' on / '+pp.off+' off'+(pp.on+pp.off===7&&pp.weekly?' · weekly':'')+' ›';
   const o=$('out');const c=compute(C,x.pattern);
   if(!c){o.innerHTML=`<p class="muted" style="grid-column:1/-1;margin:4px 0">${C.start&&C.end?'The end date is before the start date.':'Pick a start and end date, or drag across the calendar.'}</p>`;return}
   o.innerHTML=`<div class="stat"><b>${c.cal}</b><span>Calendar days</span></div><div class="stat"><b>${c.sh}</b><span>Shooting days</span></div><div class="stat"><b>${(c.cal/7).toFixed(1)}</b><span>Weeks · ${Math.floor(c.cal/7)}w ${c.cal%7}d</span></div>
@@ -1235,12 +1258,25 @@ $('kinds').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),r
   if(r){const[k,i]=r.dataset.rm.split(':');const L=(ctx().calc[k]||[]).map(v=>({...v}));L.splice(+i,1);setKind(k,L)}
   if(a){const k=a.dataset.add;openModal(`<h2>Add ${KN[k].toLowerCase()} ${k==='pause'?'dates':'days'}</h2><div class="two"><div><label class="lbl" for="kaA">From</label><input type="date" id="kaA"></div><div><label class="lbl" for="kaB">To (optional)</label><input type="date" id="kaB"></div></div><p class="muted">Tip: you can also choose ${KN[k]} in the calendar's “Mark for” menu and drag across the days.</p><div class="row" style="justify-content:flex-end"><button class="btn" id="kaNo">Cancel</button><button class="btn pri" id="kaOk">Add</button></div>`);
     $('kaNo').onclick=closeModal;$('kaOk').onclick=()=>{const x=$('kaA').value,y=$('kaB').value||x;if(!x){toast('Pick a date first.');return}closeModal();addKind(k,x<y?x:y,x<y?y:x)}}});
-$('patBtn').addEventListener('click',()=>{const P=patOf(S.profile.pattern);
-  openModal(`<h2>Shooting pattern</h2><div class="two"><div><label class="lbl" for="pOn">Shooting days</label><input type="number" id="pOn" min="1" max="30" value="${P.on}" inputmode="numeric"></div><div><label class="lbl" for="pOff">Days off</label><input type="number" id="pOff" min="0" max="30" value="${P.off}" inputmode="numeric"></div></div>
-  <label class="chk" style="margin:10px 0"><input type="checkbox" id="pWeek" ${P.weekly?'checked':''}> Line up with the week (shoot Mon–Fri, off Sat–Sun)</label><p class="muted" id="pNote"></p><div class="row" style="justify-content:flex-end"><button class="btn pri" id="pOk">Done</button></div>`);
-  const upd2=()=>{const on=Math.max(1,parseInt($('pOn').value)||1),off=Math.max(0,parseInt($('pOff').value)||0);$('pWeek').disabled=on+off!==7;$('pNote').textContent=on+off===7?'':'The cycle starts on the project start date (lining up with the week needs a 7-day cycle).';S.profile.pattern={on,off,weekly:$('pWeek').checked};saveProfile();renderCalc();renderCal()};
-  ['pOn','pOff','pWeek'].forEach(i=>$(i).addEventListener('input',upd2));upd2();$('pOk').onclick=closeModal});
-const calcIn=()=>{const x=ctx();if(x.ro)return;x.calc.start=$('cStart').value;x.calc.end=$('cEnd').value;saveCtx(x);renderCalc(false);renderCal()};
+$('patBtn').addEventListener('click',()=>{const x=ctx();if(x.ro)return;const P=patOf(x.pattern),PR=[['e','Every marked day',5,0],['5','5 on / 2 off',5,2],['6','6 on / 1 off',6,1],['o','Own']];
+  let k=!P.off?'e':P.weekly&&P.on===5&&P.off===2?'5':P.weekly&&P.on===6&&P.off===1?'6':'o';
+  const draw=()=>{const on=$('pOn')?.value||P.on,off=$('pOff')?.value??P.off;openModal(`<h2>Shooting pattern</h2><p class="muted" style="margin:2px 0 10px">${x.pid?'Only for '+esc(x.label):'For dates without a project'}</p><div class="dopt" id="pOpt">${PR.map(r=>`<button type="button" data-k="${r[0]}" class="${r[0]===k?'on':''}" aria-pressed="${r[0]===k}">${r[1]}</button>`).join('')}</div>
+  <div class="two" ${k==='o'?'':'hidden'}><div><label class="lbl" for="pOn">Shooting days</label><input type="number" id="pOn" min="1" max="30" value="${on}" inputmode="numeric"></div><div><label class="lbl" for="pOff">Days off</label><input type="number" id="pOff" min="0" max="30" value="${off}" inputmode="numeric"></div></div>
+  <p class="muted" style="margin:10px 0">${{e:'Every day you mark counts as a shooting day.','5':'Monday to Friday shooting, Saturday and Sunday off.','6':'Monday to Saturday shooting, Sunday off.',o:'Counted from the first day of the project.'}[k]} You can change any single day by pressing it on the calendar.</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="pNo" type="button">Cancel</button><button class="btn pri" id="pOk" type="button">Save</button></div>`,{noFocus:true});
+   $('pOpt').onclick=e=>{const b=e.target.closest('[data-k]');if(b){k=b.dataset.k;draw()}};$('pNo').onclick=closeModal;
+   $('pOk').onclick=()=>{const r=PR.find(r=>r[0]===k),v=k==='o'?{on:Math.min(30,Math.max(1,parseInt($('pOn').value)||1)),off:Math.min(30,Math.max(0,parseInt($('pOff').value)||0)),weekly:false}:{on:r[2],off:r[3],weekly:k!=='e'};
+    closeModal();if(x.pid)upd(x.pid,{pattern:v},true);else{S.profile.gpattern=v;saveProfile()}renderCalc();renderCal()}};draw()});
+let moveT=null;
+function moveMarks(pid,a,b){const p=S.items[pid];if(!p)return;const ms=marks().filter(m=>m.project===pid).sort((x,y)=>x.start<y.start?-1:1);
+  const put=(m,v)=>{const{id,...o}=m;putItem(id,{...o,...v})};
+  const keep=ms.filter(m=>{if(m.end<a||m.start>b){putItem(m.id,null);return false}return true});
+  if(!keep.length)putItem('m_'+uid(),{kind:'mark',start:a,end:b,color:p.color,project:pid,created:Date.now()});
+  else{const f=keep[0],l=keep.reduce((x,y)=>y.end>x.end?y:x);keep.forEach(m=>{const st=m===f||m.start<a?a:m.start,en=m===l||m.end>b?b:m.end;if(st!==m.start||en!==m.end)put(m,{start:st,end:en})})}
+  upd(pid,{calc:projCalc(S.items[pid],pid)});if(S.active===pid)renderCalc(false);renderCal()}
+const calcIn=()=>{const x=ctx();if(x.ro)return;
+  if(x.pid){const a=$('cStart').value,b=$('cEnd').value,pid=x.pid;clearTimeout(moveT);if(a>='2000'&&b>='2000'&&a<=b)moveT=setTimeout(()=>moveMarks(pid,a,b),700);else if(a>='2000'&&b>='2000')moveT=setTimeout(()=>toast('The end date is before the start date.'),1200);return}
+x.calc.start=$('cStart').value;x.calc.end=$('cEnd').value;saveCtx(x);renderCalc(false);renderCal()};
 ['cStart','cEnd'].forEach(i=>$(i).addEventListener('input',calcIn));
 $('cStart').addEventListener('change',()=>{const v=$('cStart').value;if(v){const d=parse(v);S.month=new Date(d.getFullYear(),d.getMonth(),1);renderCal()}});
 
