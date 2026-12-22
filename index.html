@@ -499,11 +499,13 @@ body.xmas .sch :is(.day,.stat){background-color:rgba(255,255,255,.05);background
  #pageBar{grid-column:1/-1;grid-row:2;justify-self:start;width:calc(54% - 3px)}#projWrap{grid-column:1/-1;grid-row:2;justify-self:end;width:calc(46% - 3px)}
  .bar{height:44px;padding:3px}.bar>button,.bar>a{font-size:13px;padding:0 5px;letter-spacing:-.02em;gap:3px}#projBtn{padding:0 9px;gap:7px}#projBtn b{font-size:13px}#projBtn small{font-size:11px}#projBtn .sd{display:none}#pMenu{left:auto;width:min(270px,88vw)}
  body.focus .bar>button,body.focus .bar>a{font-size:12px;letter-spacing:-.07em;padding:0 3px}body.focus #clock{font-size:19px}body.focus #date{font-size:11px;letter-spacing:-.04em}
- #mm{left:auto;right:-30px;transform:none}#dcc{inset:112px 10px 66px!important}
- #cal{display:block;position:relative;padding:0}#cal>section.card{position:absolute;inset:8px 10px 66px;display:none}#cal>section.card.show{display:flex}
+ #mm{left:auto;right:-30px;transform:none}#dcc{inset:112px 10px 94px!important}main{padding-bottom:94px!important}
+ #cal{display:block;position:relative;padding:0}#cal>section.card{position:absolute;inset:8px 10px 94px;display:none}#cal>section.card.show{display:flex}
  #ctabs{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border-top:1px solid var(--line);height:58px;z-index:44;align-items:stretch;padding:0}#ctabs button{border:0;background:transparent;font-weight:700;font-size:14px;color:var(--soft-ink);height:auto}#ctabs .on{color:var(--brand);box-shadow:inset 0 3px var(--brand)}
  body.xmas :is(#tabs,#ctabs){background:#1a2036}body.focus :is(#tabs,#ctabs){background:#0a0e13}
- #wake,body.cal #wake{bottom:59px;padding:5px 9px;z-index:43}
+ /* wake up has its own strip between the page and the bottom menu, so it never covers anything */
+ #wake,body.cal #wake{bottom:62px;height:28px;min-height:0;padding:0 14px;line-height:26px;z-index:43}
+ body.focus #calTitle{font-size:13px!important;letter-spacing:.02em}
  #gate{padding-top:120px}#dcs{max-width:none;white-space:normal}
  #lensCard #q{min-height:40px}
 }
@@ -1216,7 +1218,7 @@ function scramble(){const w=document.createTreeWalker(document.body,NodeFilter.S
 function fall(el,delay,dist,rot){el.classList.add('fall');el.style.transitionDelay=delay+'s';el.style.transform=`translateY(${dist}px) rotate(${rot}deg)`;el.style.opacity='0'}
 function fallAll(){const H=innerHeight;
   document.querySelectorAll('#logo,#clock,#date,#userBtn,#pageBar>*,#projBtn,#hr,main h2,#list h3,#list .fl button,#pick>*,#mkr2,#stage>*,#verdict,#cams button,#rail>*,#rec>*,#dcb,#src,#q,.xa,#zoom,#cal h2,#calcFor,#calTop>*,.tools>*,.dow,.day,.stat,#projList li,#newProj,.krow,.prow,.two,.legend,#due,#cLinkRow,#tabs,#ctabs').forEach(el=>fall(el,Math.random()*1.1,H*1.3,(Math.random()*24-12).toFixed(1)));
-  document.querySelectorAll('main>section,#cal>section,#dcc').forEach(el=>fall(el,1.2+Math.random()*.5,H*1.4,(Math.random()*10-5).toFixed(1)))}
+  document.querySelectorAll('main>section,#cal>section,#dcc,#pageBar,#clockBox').forEach(el=>fall(el,1.2+Math.random()*.5,H*1.4,(Math.random()*10-5).toFixed(1)))}
 function wakeUp(){if(mxRun)return;closeModal();$('clockBox').classList.remove('open');$('pMenu').hidden=true;mxRun={};setAsleep(true);$('wake').hidden=true;
   $('mx').classList.add('on');$('mxOn').classList.remove('show');$('mxMsg').style.opacity=0;$('mxBlack').style.opacity=0;
   if(RM){$('mxBlack').style.opacity=1;setTimeout(sayWake,800);return}
