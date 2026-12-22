@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cineplanet Tool</title>
+<script>
+/* Always the newest version: compares this page with version.txt and reloads once if it is older. */
+{const V='8f08eb3eac',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
+ fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const u=new URL(location.href);
+  if(!/^[0-9a-f]{10}$/.test(t)||t===V||u.searchParams.get('v')===t)return;
+  if(!first){const o=document.getElementById('ov'),a=document.activeElement;if(o&&!o.hidden||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return}
+  u.searchParams.set('v',t);location.replace(u.href)}).catch(()=>{})};
+ go(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go(false)})}
+</script>
 <meta name="description" content="Cineplanet Lens Tool: lens coverage on every camera, close focus and recording time.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
