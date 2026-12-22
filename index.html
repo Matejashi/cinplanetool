@@ -6,7 +6,7 @@
 <title>Cineplanet Tool</title>
 <script>
 /* Always the newest version: compares this page with version.txt and reloads once if it is older. */
-{const V='8f08eb3eac',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
+{const V='15d721a339',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const u=new URL(location.href);
   if(!/^[0-9a-f]{10}$/.test(t)||t===V||u.searchParams.get('v')===t)return;
   if(!first){const o=document.getElementById('ov'),a=document.activeElement;if(o&&!o.hidden||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return}
@@ -526,6 +526,9 @@ body.xmas .sch :is(.day,.stat){background-color:rgba(255,255,255,.05);background
 }
 
 @media(max-width:900px) and (max-height:665px){body.cal.gated #wake{display:none}}
+
+#toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;width:max-content}#toast button{flex:none;border:0;border-radius:8px;background:var(--brand);color:var(--btxt,#fff);font:700 14px var(--bf);min-height:36px;padding:0 14px;cursor:pointer}
+@media(max-width:900px){#toast button{min-height:44px}#toast{bottom:104px}}
 </style>
 <script>
 {
@@ -909,12 +912,13 @@ function softRefresh(){if(!S.profile)return;if(S.active&&!exists(S.active))S.act
 const exists=id=>id.startsWith('L:')?!!S.links[id.slice(2)]:!!proj(id);
 
 /* ---------------- toast & modal ---------------- */
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),3400)}
+function toast(m,lab,fn){const t=$('toast');t.textContent=m;t.classList.toggle('act',!!lab);if(lab){const b=document.createElement('button');b.type='button';b.textContent=lab;b.onclick=()=>{t.classList.remove('on','act');fn()};t.append(b)}
+  t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on','act'),lab?9000:3400)}
 let modalLocked=false,modalKind=null;
-function openModal(html,opt={}){modalLocked=!!opt.locked;modalKind=opt.kind||null;const m=$('modal');m.className='card modal'+(opt.wide?' wide':'');m.innerHTML=html;$('ov').hidden=false;if(!opt.noFocus)setTimeout(()=>m.querySelector('input:not([type=checkbox]),button')?.focus(),30)}
+function openModal(html,opt={}){$('toast').classList.remove('on','act');modalLocked=!!opt.locked;modalKind=opt.kind||null;const m=$('modal');m.className='card modal'+(opt.wide?' wide':'');m.innerHTML=html;$('ov').hidden=false;if(!opt.noFocus)setTimeout(()=>m.querySelector('input:not([type=checkbox]),button')?.focus(),30)}
 function closeModal(){$('ov').hidden=true;$('modal').innerHTML='';modalLocked=false;modalKind=null}
 function refreshOpenModal(){if(!modalKind||$('ov').hidden)return;if(modalKind.startsWith('client:'))renderClientCard(modalKind.slice(7));else if(modalKind.startsWith('linked:'))openLinked(modalKind.slice(7),true)}
-$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&!modalLocked)closeModal()});
+$('ov').addEventListener('click',e=>{if(e.target!==$('ov'))return;if(!modalLocked)closeModal();else if($('dSave'))toast('Press Save to keep your changes, or Cancel.')});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden&&!modalLocked)closeModal()});
 
 /* ---------------- first visit: no questions, just start ---------------- */
@@ -1014,7 +1018,7 @@ const wordOn=()=>false;
 const isOpen=id=>{if(id?.startsWith('L:'))return true;const p=proj(id);return !!p&&(!p.locked||!wordOn()||S.unlocked.has(id))};
 const lockSvg='<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function renderProjects(){const ps=projects(),ls=Object.entries(S.links).sort((a,b)=>(a[1].added||0)-(b[1].added||0));
-  $('projList').innerHTML=ps.map(p=>`<li><button data-p="${esc(p.id)}" class="${p.id===S.active?'on':''}"><span class="dot" style="background-color:${esc(p.color)}"></span><span class="pn">${esc(p.name)}${p.shareCode?'<small>shared with client</small>':''}</span>${p.locked&&wordOn()&&!S.unlocked.has(p.id)?lockSvg:''}</button><button type="button" class="det" data-det="${esc(p.id)}">Details</button></li>`).join('')+
+  $('projList').innerHTML=ps.map(p=>`<li><button data-p="${esc(p.id)}" class="${p.id===S.active?'on':''}"><span class="dot" style="background-color:${esc(p.color)}"></span><span class="pn">${esc(p.name)}${p.shareCode?'<small>shared with client</small>':''}</span>${p.locked&&wordOn()&&!S.unlocked.has(p.id)?lockSvg:''}</button><button type="button" class="det" data-det="${esc(p.id)}">Edit</button></li>`).join('')+
     ls.map(([c,l])=>{const sh=S.shared[c];return `<li><button data-p="L:${esc(c)}" class="${'L:'+c===S.active?'on':''}"><span class="dot" style="background-color:${esc(l.color)}"></span><span class="pn">${esc(sh?.name||'Loading…')}<small>from ${esc(sh?.ownerName||'…')}</small></span></button><button type="button" class="det" data-det="L:${esc(c)}">Details</button></li>`}).join('');
   $('projEmpty').hidden=ps.length+ls.length>0;$('projList').hidden=!(ps.length+ls.length);
   const t=today();const due=ps.filter(p=>p.reminder?.date&&p.reminder.date<=t&&!p.reminder.done);
@@ -1031,13 +1035,13 @@ function showDates(id,go){if(!id)return;const own=allMarks().filter(k=>k.project
   else{const m=ymd(S.month).slice(0,7);if(!own.some(k=>k.start.slice(0,7)<=m&&k.end.slice(0,7)>=m)){const t=today(),k=own.find(k=>k.end>=t)||own[own.length-1],d=parse(k.start);S.month=new Date(d.getFullYear(),d.getMonth(),1)}}
   renderCal();if(go&&innerWidth<=900)$('ctabs').querySelector('[data-v=calCard]').click()}
 $('newProj').addEventListener('click',()=>{const c=nextColor();
-  openModal(`<h2>New project</h2><form id="nf"><label class="lbl" for="nName">Project name</label><input type="text" id="nName" required><label class="lbl">Colour</label><div class="swatches" id="nCol">${COLORS.map(x=>`<button type="button" class="sw${x===c?' on':''}" data-c="${x}" style="background-color:${x}" aria-label="Colour"></button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" id="nc">Cancel</button><button class="btn pri">Create</button></div></form>`);
+  openModal(`<h2>New project</h2><form id="nf"><label class="lbl" for="nName">Project name</label><input type="text" id="nName" required><label class="lbl">Colour</label><div class="swatches" id="nCol">${COLORS.map(x=>`<button type="button" class="sw${x===c?' on':''}" data-c="${x}" style="background-color:${x}" aria-label="Colour"></button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" id="nc">Cancel</button><button class="btn pri">Save</button></div></form>`);
   let col=c;$('nCol').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$('nCol').querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===b))};
   $('nc').onclick=closeModal;
   $('nf').addEventListener('submit',e=>{e.preventDefault();const n=$('nName').value.trim();if(!n)return;const id='p_'+uid();
-    putItem(id,{kind:'project',name:n,color:col,notes:'',clientNotes:'',files:[],locked:wordOn(),reminder:null,calc:emptyCalc(),created:Date.now()});S.unlocked.add(id);closeModal();activate(id)})});
+    putItem(id,{kind:'project',name:n,color:col,notes:'',clientNotes:'',files:[],locked:wordOn(),reminder:null,calc:emptyCalc(),created:Date.now()});S.unlocked.add(id);closeModal();S.active=id;S.kind=null;S.color=col;softRefresh();if(innerWidth<=900)$('ctabs').querySelector('[data-v=calCard]').click();toast(n+' is saved. Now drag across its days.')})});
 function openProject(id){const p=proj(id);if(!p)return;const r=p.reminder||{};
-  openModal(`<div class="row" style="margin-bottom:8px"><span class="dot" style="background-color:${esc(p.color)};width:18px;height:18px"></span><input type="text" id="dName" value="${esc(p.name)}" aria-label="Project name" style="flex:1;font:600 20px var(--hf);min-height:44px"></div>
+  openModal(`<h2>Edit project</h2><div class="row" style="margin-bottom:8px"><span class="dot" style="background-color:${esc(p.color)};width:18px;height:18px"></span><input type="text" id="dName" value="${esc(p.name)}" aria-label="Project name" style="flex:1;font:600 20px var(--hf);min-height:44px"></div>
   <div class="swatches" id="dCol">${COLORS.map(x=>`<button type="button" class="sw${x===p.color?' on':''}" data-c="${x}" style="background-color:${x};width:24px;height:24px" aria-label="Colour"></button>`).join('')}</div>
   <div class="two" style="margin-top:4px"><div><label class="lbl" for="dNotes">My notes (private)</label><textarea id="dNotes" rows="3" placeholder="Locations, crew, call times…">${esc(p.notes||'')}</textarea></div>
   <div><label class="lbl" for="dCNotes">Notes for the client</label><textarea id="dCNotes" rows="3" placeholder="What the client should know…">${esc(p.clientNotes||'')}</textarea></div></div>
@@ -1045,19 +1049,24 @@ function openProject(id){const p=proj(id);if(!p)return;const r=p.reminder||{};
   <div class="drop" id="drop">Drop files here or <button type="button" id="fPick">choose file</button></div>
   <div class="two"><div><label class="lbl" for="rDate">Reminder</label><input type="date" id="rDate" value="${esc(r.date||'')}"></div><div><label class="lbl" for="rNote">About</label><input type="text" id="rNote" value="${esc(r.note||'')}"></div></div>
   <div class="row muted" style="margin-top:4px"><span id="rInfo"></span><button class="btn sm" id="rIcs" type="button">Add to phone calendar</button></div>
-  <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn warn" id="dDel" type="button">Delete</button><div class="row">${wordOn()&&p.locked?'<button class="btn sm" id="dLockNow" type="button">Lock now</button>':''}<button class="btn" id="dClose" type="button">Close</button><button class="btn pri" id="dSend" type="button">${p.shareCode?'Client card':'Send to client'}</button></div></div>`,{wide:true,kind:'project:'+id,noFocus:true});
+  <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn warn" id="dDel" type="button">Delete</button><div class="row">${wordOn()&&p.locked?'<button class="btn sm" id="dLockNow" type="button">Lock now</button>':''}<button class="btn" id="dSend" type="button">${p.shareCode?'Client card':'Send to client'}</button><button class="btn" id="dClose" type="button">Cancel</button><button class="btn pri" id="dSave" type="button">Save</button></div></div>`,{wide:true,kind:'project:'+id,noFocus:true});
   renderFiles(id);
-  const info=()=>{const rr=S.items[id]?.reminder||{};$('rInfo').textContent=rr.date?`Shows here on ${fmtS(rr.date)}.`:''};info();
-  $('dName').oninput=e=>{upd(id,{name:e.target.value});renderProjects();renderMarkFor();renderCalcFor()};
-  $('dNotes').oninput=e=>upd(id,{notes:e.target.value});
-  $('dCNotes').oninput=e=>upd(id,{clientNotes:e.target.value});
-  $('dCol').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;upd(id,{color:b.dataset.c},true);S.color=b.dataset.c;$('dCol').querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===b));$('modal').querySelector('.dot').style.backgroundColor=b.dataset.c;renderProjects();renderColors()};
-  const rem=()=>{upd(id,{reminder:{date:$('rDate').value,note:$('rNote').value,done:false}});clearTimeout(debT['r'+id]);debT['r'+id]=setTimeout(()=>wReminder(id,S.items[id]),800);info()};
-  $('rDate').onchange=()=>{rem();renderProjects()};$('rNote').oninput=rem;$('rIcs').onclick=()=>ics(id);
+  const info=()=>{const v=$('rDate').value;$('rInfo').textContent=v?`Shows here on ${fmtS(v)}.`:''};info();
+  /* nothing changes in the project until Save is pressed */
+  let col=p.color,rem0=false;const dirty=()=>{modalLocked=true};
+  const save=()=>{const nm=$('dName').value.trim();if(!nm){toast('The project needs a name.');$('dName').focus();return false}
+    const ch={name:nm,color:col,notes:$('dNotes').value,clientNotes:$('dCNotes').value};if(rem0)ch.reminder={date:$('rDate').value,note:$('rNote').value,done:false};
+    if(col!==p.color)marks().filter(m=>m.project===id).forEach(m=>{const{id:i,...v}=m;putItem(i,{...v,color:col})});
+    upd(id,ch,true);if(rem0)wReminder(id,S.items[id]);if(S.active===id)S.color=col;modalLocked=false;return true};
+  $('dName').oninput=$('dNotes').oninput=$('dCNotes').oninput=dirty;
+  $('dSave').onclick=()=>{if(save()){closeModal();softRefresh();toast(S.items[id].name+' is saved.')}};
+  $('dCol').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;dirty();$('dCol').querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===b));$('modal').querySelector('.dot').style.backgroundColor=b.dataset.c};
+  const rem=()=>{rem0=true;dirty();info()};
+  $('rDate').onchange=rem;$('rNote').oninput=rem;$('rIcs').onclick=()=>{if(save())ics(id)};
   if($('dLock'))$('dLock').onchange=e=>{upd(id,{locked:e.target.checked},true);renderProjects()};
   $('dClose').onclick=()=>{closeModal();softRefresh()};
   if($('dLockNow'))$('dLockNow').onclick=()=>{S.unlocked.delete(id);S.active=null;closeModal();softRefresh();toast('Project locked.')};
-  $('dSend').onclick=()=>renderClientCard(id);
+  $('dSend').onclick=()=>{if(save())renderClientCard(id)};
   $('fPick').onclick=()=>{$('fileIn').dataset.pid=id;$('fileIn').click()};
   const d=$('drop');['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));
   d.addEventListener('drop',e=>addFiles(id,[...e.dataTransfer.files]));
@@ -1147,7 +1156,7 @@ function renderMarkFor(){const ps=projects().filter(p=>isOpen(p.id));const own=S
   $('markFor').innerHTML='<optgroup label="Calendar marks"><option value="">No project</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'</optgroup><optgroup label="Calculator dates"><option value="@pause">Pause dates</option><option value="@test">Test days</option><option value="@travel">Travel days</option></optgroup>';
   $('markFor').value=S.kind?'@'+S.kind:own;$('markFor').disabled=!!S.active?.startsWith('L:')}
 $('markFor').addEventListener('change',e=>{const v=e.target.value;if(v.startsWith('@')){S.kind=v.slice(1);return}S.kind=null;S.active=v||null;if(v)S.color=S.items[v].color;softRefresh();showDates(v)});
-$('toolSeg').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tool=b.dataset.t;S.anchor=null;$('toolSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('grid').classList.toggle('drag',S.tool==='drag'||S.tool==='erase');renderCal()});
+$('toolSeg').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tool=b.dataset.t;S.anchor=null;$('toolSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('grid').classList.toggle('drag',S.tool==='drag'||S.tool==='erase');renderCal();if(S.tool==='erase')eraseHint()});
 $('prev').onclick=()=>{S.month=new Date(S.month.getFullYear(),S.month.getMonth()-1,1);renderCal()};
 $('next').onclick=()=>{S.month=new Date(S.month.getFullYear(),S.month.getMonth()+1,1);renderCal()};
 $('todayBtn').onclick=()=>{const d=new Date();S.month=new Date(d.getFullYear(),d.getMonth(),1);renderCal()};
@@ -1160,8 +1169,8 @@ function renderCal(){if(!S.profile)return;const m=S.month;
   const off=(new Date(m.getFullYear(),m.getMonth(),1).getDay()+6)%7;const startS=ymd(new Date(m.getFullYear(),m.getMonth(),1-off));
   const ms=allMarks();const t=today();const x=ctx(),C=x.calc;const inCalc=C.start&&C.end&&C.start<=C.end;
   /* marks that overlap share the day: each one gets its own row, the same marks of one project count as one */
-  const act=S.active,isA=k=>k.project===act||(act?.startsWith('L:')&&k.lk===act),segs=[];
-  for(const k of ms){const key=(k.lk||k.project||'')+k.color;let g={key,start:k.start,end:k.end,color:k.color,label:k.label,on:!act||!!isA(k)};
+  const act=S.active,er=S.tool==='erase'&&!S.kind,isA=k=>k.project===act||(act?.startsWith('L:')&&k.lk===act),segs=[];
+  for(const k of ms){const key=(k.lk||k.project||'')+k.color;let g={key,start:k.start,end:k.end,color:k.color,label:k.label,on:act?!!isA(k):!er||!k.project&&!k.lk};
     for(let i=segs.length-1;i>=0;i--){const o=segs[i];if(o.key===key&&o.start<=addD(g.end,1)&&addD(o.end,1)>=g.start){g.start=o.start<g.start?o.start:g.start;g.end=o.end>g.end?o.end:g.end;segs.splice(i,1)}}segs.push(g)}
   segs.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:a.end>b.end?-1:1);
   let cl=[],ce='';const seal=()=>{const n=cl.reduce((v,g)=>Math.max(v,g.ln+1),0);cl.forEach(g=>g.n=n);cl=[]};
@@ -1169,7 +1178,7 @@ function renderCal(){if(!S.profile)return;const m=S.month;
   let h='';
   for(let i=0;i<42;i++){const s=addD(startS,i),d=parse(s),col=i%7,row=Math.floor(i/7);const dm=segs.filter(k=>k.start<=s&&s<=k.end);let g='';
     for(const k of dm){const jl=col>0&&k.start<s,jr=col<6&&k.end>s,n=k.n,many=n>1;
-      g+=`<i class="glass${jl?' jl':''}${jr?' jr':''}${k.on?'':' dim'}${act&&k.on?' act':''}${many?' many':''}" style="--c:${esc(k.color)};--n:${n};--i:${k.ln};background-position:${-col*113}px ${-row*71}px">${!jl&&k.label?`<span class="tag">${esc(k.label)}</span>`:''}</i>`}
+      g+=`<i class="glass${jl?' jl':''}${jr?' jr':''}${k.on?'':' dim'}${(act||er)&&k.on?' act':''}${many?' many':''}" style="--c:${esc(k.color)};--n:${n};--i:${k.ln};background-position:${-col*113}px ${-row*71}px">${!jl&&k.label?`<span class="tag">${esc(k.label)}</span>`:''}</i>`}
     const cls=['day'];if(d.getMonth()!==m.getMonth())cls.push('out');if(s===t)cls.push('today');if(S.anchor===s)cls.push('anchor');
     const kd=kindOf(C,s);let kb='';
     if(kd){cls.push('k-'+kd);kb=`<span class="kb" style="--k:var(--k-${kd})"></span><span class="kt" style="--k:var(--k-${kd})">${KN[kd]}</span>`}
@@ -1190,14 +1199,24 @@ grid.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const
 function dayAct(s){
   if(S.tool==='click'){if(!S.anchor){S.anchor=s;renderCal();return}const a=S.anchor;S.anchor=null;addMark(a<s?a:s,a<s?s:a);renderCal()}
   else if(S.tool==='single'){if(S.kind){if(inKind(ctx().calc,S.kind,s))eraseRange(s,s);else addMark(s,s,true);renderCal();return}
-    const p0=S.active&&isOpen(S.active)?S.active:null;if(marks().some(m=>m.start<=s&&s<=m.end&&(m.project||null)===p0))eraseRange(s,s,p0);else addMark(s,s,true);renderCal()}}
+    const p0=S.active&&isOpen(S.active)?S.active:null;if(marks().some(m=>m.start<=s&&s<=m.end&&(m.project||null)===p0))eraseRange(s,s);else addMark(s,s,true);renderCal()}}
 function addMark(lo,hi,noCalc){if(S.kind){addKind(S.kind,lo,hi);return}const p=S.active&&isOpen(S.active)?S.active:null;
   putItem('m_'+uid(),{kind:'mark',start:lo,end:hi,color:S.color,project:p,created:Date.now()});
   if(!noCalc&&$('cLink').checked){const x=ctx();x.calc.start=lo;x.calc.end=hi;saveCtx(x);renderCalc(true)}}
-function eraseRange(lo,hi,only){if(S.kind&&only===undefined){cutKind(S.kind,lo,hi);return}
-  if($('cLink').checked){const x=ctx(),C=x.calc;if(!x.ro&&C.start&&C.end&&lo<=C.end&&hi>=C.start){if(lo<=C.start&&hi>=C.end){C.start=C.end=null}else if(lo<=C.start)C.start=addD(hi,1);else if(hi>=C.end)C.end=addD(lo,-1);saveCtx(x);renderCalc(true)}}
-  marks().forEach(m=>{if(only!==undefined&&(m.project||null)!==only)return;if(m.end<lo||m.start>hi)return;
-    const{id,...v}=m;if(m.start<lo)putItem(id,{...v,end:addD(lo,-1)});else putItem(id,null);if(m.end>hi)putItem('m_'+uid(),{...v,start:addD(hi,1),created:Date.now()})})}
+const eraseWho=()=>S.active&&isOpen(S.active)?S.active:null;
+function eraseHint(){if(S.kind)return;const w=eraseWho();toast(w?'Erase removes only the dates of '+proj(w).name+'. Everything else stays.':'Erase removes only marks without a project. Project dates stay.')}
+/* only the chosen project loses dates; with no project chosen, only the marks that belong to no project */
+function eraseRange(lo,hi){if(S.kind){cutKind(S.kind,lo,hi);return}
+  const who=eraseWho(),x=ctx(),C=x.calc,back=[],made=[];let calc0=null;
+  const hit=marks().filter(m=>m.end>=lo&&m.start<=hi),mine=hit.filter(m=>(m.project||null)===who);
+  if(!mine.length){const o=[...new Set(hit.map(m=>m.project?proj(m.project)?.name:'').filter(Boolean))];
+    if(hit.length)toast(o.length?'Nothing erased. These days belong to '+o.join(', ')+'. Press that project first, then erase.':'Nothing erased. This mark has no project. Choose “No project” first, then erase.');return}
+  if($('cLink').checked&&!x.ro&&C.start&&C.end&&lo<=C.end&&hi>=C.start){calc0=JSON.stringify(C);if(lo<=C.start&&hi>=C.end){C.start=C.end=null}else if(lo<=C.start)C.start=addD(hi,1);else if(hi>=C.end)C.end=addD(lo,-1);saveCtx(x);renderCalc(true)}
+  mine.forEach(m=>{const{id,...v}=m;back.push([id,v]);if(m.start<lo)putItem(id,{...v,end:addD(lo,-1)});else putItem(id,null);
+    if(m.end>hi){const n='m_'+uid();made.push(n);putItem(n,{...v,start:addD(hi,1),created:Date.now()})}});
+  toast((who?'Erased from '+proj(who).name:'Erased')+': '+(lo===hi?fmtS(lo):fmtS(lo)+' – '+fmtS(hi))+'.','Undo',()=>{ /* eraseUndo */
+    made.forEach(n=>putItem(n,null));back.forEach(([i,v])=>{if(!v.project||S.items[v.project])putItem(i,v)});
+    if(calc0){if(x.pid){if(S.items[x.pid])upd(x.pid,{calc:JSON.parse(calc0)},true)}else{S.profile.calc=JSON.parse(calc0);saveProfile()}}softRefresh()})}
 
 /* ---------------- calculator ---------------- */
 function renderCalcFor(){const x=ctx();$('calcFor').innerHTML=x.label?`<span class="dot" style="background-color:${esc(x.color||'#999')}"></span><b>${esc(x.label)}</b>${x.ro?'<span class="muted">· shared with you</span>':''}<button type="button" id="cfx" aria-label="Show general calculator">×</button>`:'<span class="muted">General — pick a project to save its own dates</span>'}
