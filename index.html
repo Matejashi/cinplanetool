@@ -6,7 +6,7 @@
 <title>Cineplanet Tool</title>
 <script>
 /* Always the newest version: compares this page with version.txt and reloads once if it is older. */
-{const V='0712a3b7d4',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
+{const V='2dbd031977',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const u=new URL(location.href);
   if(!/^[0-9a-f]{10}$/.test(t)||t===V||u.searchParams.get('v')===t)return;
   if(!first){const o=document.getElementById('ov'),a=document.activeElement;if(o&&!o.hidden||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return}
@@ -78,7 +78,7 @@ body.xmas .card{border-color:rgba(255,255,255,.14)}body.xmas .seg button.on{back
 <div id="wrap">
 <header>
  <button id="userBtn" type="button" aria-label="Your name and settings"><span class="av" id="av">·</span><span class="nm" id="uname">Welcome</span></button>
- <nav class="bar" id="pageBar" aria-label="Pages"><button type="button" id="pgTool" class="on" aria-pressed="true">Tool</button><button type="button" id="pgCal" aria-pressed="false">Calendar</button><button type="button" id="pgCalc" aria-pressed="false">Calculator</button><button type="button" id="pgGarden" aria-pressed="false">Garden</button><a href="https://rentmanapp.com" target="_blank" rel="noopener" title="Opens Rentman in a new tab">Rentman<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9 9 3M4.5 3H9v4.500"/></svg></a></nav>
+ <nav class="bar" id="pageBar" aria-label="Pages"><button type="button" id="pgTool" class="on" aria-pressed="true">Tool</button><button type="button" id="pgCal" aria-pressed="false">Calendar</button><button type="button" id="pgCalc" aria-pressed="false">Calculator</button><button type="button" id="pgGarden" aria-pressed="false">Garden</button><a href="https://webmail.loopia.rs" target="_blank" rel="noopener" title="Opens Loopia mail in a new tab">Mail<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9 9 3M4.5 3H9v4.500"/></svg></a><a href="https://rentmanapp.com" target="_blank" rel="noopener" title="Opens Rentman in a new tab">Rentman<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9 9 3M4.5 3H9v4.500"/></svg></a></nav>
  <div class="brand"><div id="logo" role="img" aria-label="Cineplanet"></div>
   <div id="clockBox" tabindex="0" role="button" aria-haspopup="true" aria-label="Clock. Choose CHILL, FOCUS or Christmas mode"><div id="clock">--:--:--</div><div id="date">&nbsp;</div>
    <div id="mm"><div><button data-m="chill">CHILL</button><button data-m="focus">FOCUS</button><button data-m="xmas" style="flex-basis:100%">Christmas</button><section id="modeBox" hidden><section id="modeStats"></section><button id="mReset" type="button">Reset times</button></section></div></div></div></div>
@@ -594,6 +594,12 @@ body.clc #tag,body.gdn #tag{visibility:hidden}
 @media(max-width:900px){.gm{top:158px;bottom:auto}.gn:not(.gm){top:208px}}
 
 .gname{padding:7px 16px;border-radius:12px;font-size:18px;font-weight:700;transform:translate(-50%,-100%);opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}.gname.on{opacity:1}
+
+@media(min-width:901px) and (max-width:1330px){html header{grid-template-columns:auto 408px auto minmax(110px,190px) 1fr!important}}
+@media(min-width:901px) and (max-width:1060px){html header{grid-template-columns:auto 350px auto minmax(100px,170px) 1fr!important}.bar>button,.bar>a{padding:0 4px;font-size:13px}#pageBar>a svg{display:none}}
+@media(max-width:340px){#pageBar>*{font-size:12px!important;padding:0 2px!important}}
+@media(min-width:901px) and (max-width:1060px){body.focus .bar>button,body.focus .bar>a{font-size:11.5px}}
+@media(min-width:1331px) and (max-width:1600px){#projWrap{max-width:170px}#tag{flex:none;font-size:12px!important;white-space:nowrap;overflow:visible}}
 </style>
 <script>
 {
