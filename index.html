@@ -6,7 +6,7 @@
 <title>Cineplanet Tool</title>
 <script>
 /* Always the newest version: compares this page with version.txt and reloads once if it is older. */
-{const V='ef5775d8a0',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
+{const V='57f5787435',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const u=new URL(location.href);
   if(!/^[0-9a-f]{10}$/.test(t)||t===V||u.searchParams.get('v')===t)return;
   if(!first){const o=document.getElementById('ov'),a=document.activeElement;if(o&&!o.hidden||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return}
@@ -78,13 +78,19 @@ body.xmas .card{border-color:rgba(255,255,255,.14)}body.xmas .seg button.on{back
 <div id="wrap">
 <header>
  <button id="userBtn" type="button" aria-label="Your name and settings"><span class="av" id="av">·</span><span class="nm" id="uname">Welcome</span></button>
- <nav class="bar" id="pageBar" aria-label="Pages"><button type="button" id="pgTool" class="on" aria-pressed="true">Tool</button><button type="button" id="pgCal" aria-pressed="false">Calendar</button><a href="https://rentmanapp.com" target="_blank" rel="noopener" title="Opens Rentman in a new tab">Rentman<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9 9 3M4.5 3H9v4.500"/></svg></a></nav>
+ <nav class="bar" id="pageBar" aria-label="Pages"><button type="button" id="pgTool" class="on" aria-pressed="true">Tool</button><button type="button" id="pgCal" aria-pressed="false">Calendar</button><button type="button" id="pgCalc" aria-pressed="false">Calculator</button><button type="button" id="pgGarden" aria-pressed="false">Garden</button><a href="https://rentmanapp.com" target="_blank" rel="noopener" title="Opens Rentman in a new tab">Rentman<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9 9 3M4.5 3H9v4.500"/></svg></a></nav>
  <div class="brand"><div id="logo" role="img" aria-label="Cineplanet"></div>
   <div id="clockBox" tabindex="0" role="button" aria-haspopup="true" aria-label="Clock. Choose CHILL, FOCUS or Christmas mode"><div id="clock">--:--:--</div><div id="date">&nbsp;</div>
    <div id="mm"><div><button data-m="chill">CHILL</button><button data-m="focus">FOCUS</button><button data-m="xmas" style="flex-basis:100%">Christmas</button><section id="modeBox" hidden><section id="modeStats"></section><button id="mReset" type="button">Reset times</button></section></div></div></div></div>
  <div id="projWrap"><button type="button" class="bar" id="projBtn" aria-haspopup="true"></button><div id="pMenu" hidden></div></div>
  <div id="hr"><div id="tag"></div><button type="button" id="fs" hidden>Full screen</button></div>
 </header>
+<section id="calcPg"><div class="card" id="kCard"><h2>Calculator</h2><div id="cDisp" aria-live="polite"></div><div id="cKeys"></div></div>
+<div class="card" id="pcCard"><h2>Percent</h2><div class="pop" id="kMode"><button type="button" data-m="off">− Discount</button><button type="button" data-m="add">+ Add</button><button type="button" data-m="of">% of price</button></div>
+<div class="pin"><div><div class="l">Price<small id="kHist"></small></div><button type="button" class="f" id="kPrice" aria-label="Price"><b></b><i>€</i></button></div><div><div class="l">Percent</div><button type="button" class="f" id="kPct" aria-label="Percent"><b></b><i>%</i></button></div></div>
+<div class="pch" id="kChip"><button type="button">5</button><button type="button">10</button><button type="button">15</button><button type="button">20</button><button type="button">25</button><button type="button">30</button><button type="button">50</button></div>
+<div class="pres" aria-live="polite"><div><span id="kL1"></span><b id="kV1"></b></div><div class="s"><span id="kL2"></span><b id="kV2"></b></div></div></div></section>
+
 <style>
 main{flex:1;min-height:0;width:100%;max-width:1960px;margin:0 auto;display:grid;grid-template-columns:clamp(280px,18vw,330px) minmax(0,1fr) clamp(280px,18vw,330px);grid-template-rows:minmax(0,1fr);gap:20px;padding:8px 24px 20px}
 #lensCard .seg{margin-bottom:8px;flex:none}#q{flex:none}
@@ -224,7 +230,7 @@ body.focus #stage{background:#030506;box-shadow:0 0 0 1px var(--line)}
 
 
 <section class="card" id="calcCard">
-  <h2>Calculator</h2>
+  <h2>Shooting calculation</h2>
   <div id="calcFor"></div>
   <div class="two">
     <div><label class="lbl" for="cStart">Project start</label><input type="date" id="cStart"></div>
@@ -239,6 +245,7 @@ body.focus #stage{background:#030506;box-shadow:0 0 0 1px var(--line)}
 </div>
 <section class="card" id="dcc"><button type="button" id="dcb" aria-expanded="false" aria-controls="dcx">Double check!<span id="dcs"></span></button><div id="dcx" hidden></div></section>
 <script type="application/json" id="dxt">[["The mount is not checked", "The tool compares sizes only. Make sure the lens fits the camera mount or an adapter, and that nothing at the back of the lens touches the sensor or filter."], ["The edge is never sharp", "A circle fades out. The published figure is where the maker still accepts the picture, so two lenses with the same number can look different in the corners."], ["Iris and focus change the circle", "Wide open the corners are darker. Focusing closer usually makes the circle a little bigger, so infinity is the hardest test."], ["Stabilisation needs room", "A moving sensor needs a bigger circle. Turn stabilisation off if coverage is tight."], ["Extenders and adapters", "A 1.4x extender makes the circle about 1.4 times bigger and loses one stop. A speed booster makes it smaller. The tool counts neither."], ["The card must be fast enough", "A big card is not always a fast card. Use the cards the camera maker lists, above all for RAW and high speed."], ["Always leave a reserve", "Many short takes, sound, proxies and stopping early all cost space. Plan with about 10% less than the time shown."], ["When it really matters, test", "A calculation is not a camera test. Put the lens on the camera at prep and look at the corners against a white wall."]]</script>
+<section id="gdPg" aria-label="Garden"></section>
 <dialog id="dlg" aria-labelledby="dh"></dialog>
 <nav id="tabs"><button data-v="lensCard">Lenses</button><button data-v="mid" class="on">Coverage</button><button data-v="rec">Recording</button><button data-v="dcc">Double check!</button></nav>
 <div class="sch"><div id="gate"><div id="gateIn"><p>Opening…</p></div></div>
@@ -250,7 +257,7 @@ body.focus #stage{background:#030506;box-shadow:0 0 0 1px var(--line)}
 <div id="mx" aria-hidden="true"><canvas id="mxc"></canvas><div id="mxBlack"></div><div id="mxMsg"></div><button id="mxOn" type="button">turn on</button></div>
 
 </div>
-<nav id="ctabs"><button class="on" data-v="calCard">Calendar</button><button data-v="calcCard">Calculator</button><button data-v="projCard">Projects</button></nav>
+<nav id="ctabs"><button class="on" data-v="calCard">Calendar</button><button data-v="calcCard">Shooting calc.</button><button data-v="projCard">Projects</button></nav>
 <button id="wake" type="button">wake up</button>
 <style>
 #modeStats{display:flex;flex-direction:column;gap:8px;font-size:13px}
@@ -532,6 +539,51 @@ body.xmas .sch :is(.day,.stat){background-color:rgba(255,255,255,.05);background
 
 .dopt{display:grid;gap:6px}.dopt button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--field,transparent);color:var(--ink);font:600 15px var(--bf);cursor:pointer;text-align:left}.dopt button i{width:22px;height:6px;border-radius:3px;flex:none}.dopt button.on{border:2px solid var(--brand);padding:0 13px}.dopt button.on::after{content:"✓";margin-left:auto;color:var(--brand)}.sch .two[hidden]{display:none}
 .sch .kt.off{background-color:var(--panel);color:var(--soft-ink);border:1px solid var(--line)}body.focus .sch .kt.off{color:var(--soft-ink);background-color:#0b0f14}body.xmas .sch .kt.off{background-color:#1a2036}
+
+
+body:not(.clc) #calcPg,body:not(.gdn) #gdPg{display:none!important}
+body.clc main,body.clc #tabs,body.clc #dcc,body.gdn main,body.gdn #tabs,body.gdn #dcc,body.gdn #tex,body.gdn #snow{display:none!important}body.clc #wrap,body.gdn #wrap{height:calc(100dvh/var(--k,1))}
+#calcPg{flex:1;min-height:0;width:100%;max-width:1080px;margin:0 auto;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:20px;padding:10px 24px 74px;align-content:center}
+#calcPg .card{padding:22px;display:flex;flex-direction:column;gap:14px}
+#calcPg h2{font:600 22px/1.2 var(--hf);margin:0}
+#cDisp{font:600 clamp(34px,4vw,50px)/1.1 var(--nf,var(--hf));text-align:right;padding:14px 14px 10px;border:1px solid var(--line);border-radius:12px;background:var(--field,#fff);overflow:hidden}
+#cDisp small{display:block;font:500 15px/1.3 var(--bf);color:var(--soft-ink);min-height:20px}
+#cKeys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:1}
+#cKeys button,.pch button,.pop button{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:600 21px var(--bf);min-height:58px;cursor:pointer}
+#cKeys .op{color:var(--brand)}#cKeys .eq{background:var(--brand);color:var(--btxt,#fff);border-color:transparent}
+.pop{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pop button{font-size:15px;min-height:44px}.pop .on{background:var(--ink);color:var(--panel)}
+.pin .l small{font-weight:500;color:var(--soft-ink)}body.focus .pop .on,body.xmas .pop .on{background:var(--brand);color:var(--btxt)}
+.pin{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:end}.pin .l{font:600 14px var(--bf);display:block;margin-bottom:6px}
+.pin .f{width:100%;color:inherit;cursor:pointer;display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--field,#fff);padding:0 14px;height:62px;font:600 28px var(--nf,var(--hf))}.pin .f b{overflow:hidden;white-space:nowrap}.pin .f i{font-style:normal;color:var(--soft-ink);margin-left:auto;font-size:22px}
+.pin .f.act{border:2px solid var(--brand);padding:0 13px}.pin .f.act b::after{content:"";display:inline-block;width:2px;height:28px;background:var(--brand);vertical-align:-4px;margin-left:3px}
+.pch{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.pch button{font-size:15px;min-height:42px;border-radius:99px;padding:0}.pch .on{border:2px solid var(--brand)}
+.pres{border-top:1px solid var(--line);padding-top:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.pres span{color:var(--soft-ink);font-size:15px}.pres b{display:block;font:600 clamp(40px,4.6vw,60px)/1 var(--nf,var(--hf));color:var(--brand)}.pres .s b{font-size:26px;color:var(--ink)}
+@media(max-width:900px){#calcPg{grid-template-columns:1fr;gap:8px;padding:8px 10px 42px;align-content:stretch;grid-template-rows:auto 1fr}#calcPg .card{padding:12px;gap:8px}#calcPg h2{display:none}#pcCard{order:-1}.pin .l small{display:inline}#cDisp{display:none}
+ #cKeys{gap:5px}#cKeys button{min-height:34px;font-size:19px}#calcPg #kCard{padding:8px}.pin{grid-template-columns:1fr 112px}.pin .f{width:100%;color:inherit;cursor:pointer;height:50px;font-size:23px}.pch button{min-height:36px;font-size:14px}.pop button{min-height:40px;font-size:14px}.pres b{font-size:38px}.pres .s b{font-size:20px}.pres{padding-top:8px}}
+@media(min-width:901px){#kHist{display:none}#calcPg .card{min-height:510px}.pres{margin-top:auto;padding-bottom:6px}}
+@media(max-width:900px) and (max-height:640px){.pin .f{height:42px}.pop button{min-height:34px}#calcPg .card{gap:6px}.pch button{min-height:32px}#cKeys button{min-height:30px;font-size:17px}.pres b{font-size:32px}}
+@media(max-width:900px) and (min-height:760px){#cKeys button{min-height:46px}}
+/* five buttons */
+.bar>a svg{flex:none}
+@media(min-width:1331px){html header{grid-template-columns:1fr 445px auto 270px 1fr!important}}
+@media(min-width:901px) and (max-width:1330px){html header{grid-template-columns:auto 366px auto minmax(110px,190px) 1fr!important}.bar>button,.bar>a{padding:0 5px;font-size:13.5px}}
+@media(min-width:901px) and (max-width:1060px){html header{grid-template-columns:auto 340px auto minmax(0,1fr) auto!important;gap:7px!important}#date{font-size:12px}#hr{grid-column:5}}
+@media(max-width:900px){#pageBar{width:100%!important}#projWrap{display:none!important}#pageBar>*{font-size:14px!important;padding:0 4px!important}body.focus #pageBar>*{font-size:12.5px!important}#pageBar>a svg{display:none}}
+@media(max-width:370px){#pageBar>*{font-size:13px!important}body.focus #pageBar>*{font-size:11.5px!important}}
+/* garden */
+#gdPg{position:fixed;inset:0;z-index:0;background:#101812;overflow:hidden}#gdPg canvas{width:100%;height:100%;display:block;cursor:grab;user-select:none;-webkit-user-select:none}#gdPg::before{content:"";position:absolute;inset:0 0 auto;height:130px;background:linear-gradient(rgba(10,14,26,.5),transparent);pointer-events:none;z-index:1}
+#gdLoad{position:absolute;inset:0;display:grid;place-items:center;color:#f6f1e6;font:600 18px var(--bf);background:#101812;text-align:center;padding:20px}
+body.gdn header{position:relative;z-index:4}body.gdn #date,body.gdn #clock,body.gdn #logo{color:#fff!important;text-shadow:0 1px 8px rgba(0,0,0,.5)}body.gdn #projWrap{visibility:hidden}body.gdn #fs{background:rgba(18,22,18,.62);color:#fff;border-color:rgba(255,255,255,.3)}
+.gp{position:absolute;z-index:3;background:rgba(18,22,18,.66);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f6f1e6;border:1px solid rgba(255,255,255,.18);border-radius:16px;font:500 15px/1.35 var(--bf)}
+.gt{left:50%;transform:translateX(-50%);bottom:62px;display:flex;gap:4px;padding:6px}.gt button{border:0;background:transparent;color:inherit;font:600 15px var(--bf);min-height:44px;padding:0 18px;border-radius:11px;white-space:nowrap;cursor:pointer}.gt .on{background:rgba(255,255,255,.92);color:#1c241a}
+.gi{padding:14px 16px;width:250px}.gi>b{font-size:17px;display:block}.gi .br{height:6px;border-radius:3px;background:rgba(255,255,255,.2);margin:9px 0 5px;overflow:hidden}.gi .br i{display:block;height:100%;background:#9ccf5a}.gi small{font-size:14px;display:block}.gi[hidden]{display:none}
+.ga{display:flex;gap:6px;margin-top:11px}.ga button{flex:1;border:0;border-radius:10px;min-height:40px;font:600 14px var(--bf);background:#9ccf5a;color:#152010;cursor:pointer;padding:0 6px}.ga .q{background:rgba(255,255,255,.16);color:#fff}
+.gs{left:24px;bottom:24px;padding:9px 14px;border-radius:12px;font-size:14px}.gb{right:24px;bottom:24px;padding:0 16px;min-height:44px;border-radius:12px;font-weight:600;cursor:pointer}
+.gseed{grid-template-columns:1fr 1fr}.gseed i,.gbl i{width:16px!important;height:16px!important;border-radius:50%!important;border:1px solid var(--line);flex:none}.gseed small{white-space:nowrap;margin-left:auto;color:var(--soft-ink);font-weight:500;font-size:13px}.gbl{list-style:none;margin:12px 0;padding:0}.gbl li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.gbl b{margin-left:auto;font-size:18px}
+body.gdn #toast{bottom:124px}
+@media(max-width:900px){.gt{bottom:44px;width:calc(100% - 20px);justify-content:space-between}.gt button{padding:0 6px;font-size:14px;flex:1}body.gdn #wake,body.clc #wake{bottom:10px}.gi{width:236px;padding:11px 13px}.gs{left:10px;top:110px;bottom:auto}.gb{right:10px;top:108px;bottom:auto}body.gdn #toast{bottom:112px}.gseed button{padding:0 10px;gap:8px;font-size:14px}}
+
+body.clc #tag,body.gdn #tag{visibility:hidden}
 </style>
 <script>
 {
@@ -889,7 +941,7 @@ function showGate(){closeModal();$('gate').hidden=false;const inv=S.invite;
   else $('gateIn').innerHTML=`<div style="width:min(420px,100%);margin:0 auto"><div class="gl">${LOGO()}</div><h1>Your calendar and projects</h1><p>${inv?.gone?'That client card is no longer shared. ':''}Any e-mail works. No password: you get a link, tap it once, and your data is saved on every device where you do this.</p>${authForm()}</div>`}
 const AUTHERR={'auth/invalid-email':'That e-mail address doesn’t look right.','auth/quota-exceeded':'No more links can be sent today. Use Continue with Google, or try tomorrow.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'No connection. Check your internet.','auth/operation-not-allowed':'This way of signing in is not switched on yet.','auth/invalid-action-code':'This link was already used or is too old. Ask for a new one.','auth/expired-action-code':'This link is too old. Ask for a new one.','auth/unauthorized-domain':'This address is not allowed in the sign-in settings yet.'};
 const aerr=e=>{const x=$('aErr'),t=AUTHERR[e?.code]||('Could not sign in'+(e?.code?' ('+e.code+')':'')+'.');if(x)x.textContent=t;else toast(t)};
-const cleanUrl=()=>history.replaceState(null,'',location.pathname+(onCal()?'#calendar':''));
+const cleanUrl=()=>history.replaceState(null,'',location.pathname+(Object.values(PG).find(p=>p[1]&&document.body.classList.contains(p[1]))?.[2]||''));
 async function openLink(em){const{A,auth}=FX;try{await A.signInWithEmailLink(auth,em,S.linkHref);S.linkHref=null;cleanUrl()}catch(e){if(/action-code/.test(e?.code||'')){S.linkHref=null;cleanUrl();showGate();toast(AUTHERR[e.code]);setTimeout(()=>aerr(e),900)}else aerr(e)}}
 $('gate').addEventListener('submit',async e=>{if(e.target.id!=='af')return;e.preventDefault();const{A,auth}=FX,em=$('aMail').value.trim();$('aErr').textContent='';if(S.linkHref)return openLink(em);
   const b=e.target.querySelector('.pri');b.disabled=true;try{await A.sendSignInLinkToEmail(auth,em,{url:location.origin+location.pathname,handleCodeInApp:true});try{localStorage.setItem('sched_mail',em)}catch(x){}
@@ -916,7 +968,7 @@ const role=()=>MODE==='local'||S.master2||lc(S.gUser?.email)===lc(MASTER_EMAIL)?
 let started=false;
 function start(){if(!started){started=true;tick()}bringLocal();refresh();doDraft();if(pendingCode)acceptInvite()}
 function refresh(){if(!S.profile)return;norm(S.profile);applyTheme();renderUser();softRefresh()}
-function softRefresh(){if(!S.profile)return;if(S.active&&!exists(S.active))S.active=null;renderProjects();renderMarkFor();renderColors();renderCalc(!$('calcCard').contains(document.activeElement));renderCal();refreshOpenModal()}
+function softRefresh(){GD?.refresh();if(!S.profile)return;if(S.active&&!exists(S.active))S.active=null;renderProjects();renderMarkFor();renderColors();renderCalc(!$('calcCard').contains(document.activeElement));renderCal();refreshOpenModal()}
 const exists=id=>id.startsWith('L:')?!!S.links[id.slice(2)]:!!proj(id);
 
 /* ---------------- toast & modal ---------------- */
@@ -949,11 +1001,65 @@ let tickT=null;
 function tick(){clearTimeout(tickT);if($('clockBox').matches(':hover,.open'))renderStats();tickT=setTimeout(tick,1000)}
 
 /* ---------------- pages: Tool / Calendar ---------------- */
-CP.go=cal=>{document.body.classList.toggle('cal',cal);$('pgTool').classList.toggle('on',!cal);$('pgCal').classList.toggle('on',cal);$('pgTool').setAttribute('aria-pressed',!cal);$('pgCal').setAttribute('aria-pressed',cal);
-  try{history.replaceState(null,'',location.pathname+location.search+(cal?'#calendar':''))}catch(e){}
-  $('pMenu').hidden=true;dispatchEvent(new Event('resize'));if(cal&&!S.profile&&(ONLINE?S.wantWelcome:S.booted)&&!welcomeOpen)welcome();else if(cal&&S.profile)softRefresh()};
-$('pgTool').onclick=()=>CP.go(false);$('pgCal').onclick=()=>CP.go(true);
+const PG={tool:['pgTool','',''],cal:['pgCal','cal','#calendar'],calc:['pgCalc','clc','#calculator'],garden:['pgGarden','gdn','#garden']};
+CP.go=x=>{const to=x===true?'cal':x===false?'tool':x,cal=to==='cal';for(const k in PG){const[id,c]=PG[k],o=k===to;if(c)document.body.classList.toggle(c,o);$(id).classList.toggle('on',o);$(id).setAttribute('aria-pressed',o)}
+  try{history.replaceState(null,'',location.pathname+location.search+PG[to][2])}catch(e){}
+  $('pMenu').hidden=true;$('toast').classList.remove('on','act');dispatchEvent(new Event('resize'));garden(to==='garden');if(cal&&!S.profile&&(ONLINE?S.wantWelcome:S.booted)&&!welcomeOpen)welcome();else if(cal&&S.profile)softRefresh()};
+for(const k in PG)$(PG[k][0]).onclick=()=>CP.go(k);
 new MutationObserver(()=>document.body.classList.toggle('gated',!$('gate').hidden)).observe($('gate'),{attributes:true,attributeFilter:['hidden']});document.body.classList.toggle('gated',!$('gate').hidden);
+
+/* ---------------- calculator with percent ---------------- */
+const KC=(()=>{const M={mode:'off',pct:'',cur:'0',acc:null,op:'',fresh:true,at:'price',hist:'',done:false};try{Object.assign(M,JSON.parse(localStorage.getItem('cp_calc')||'{}'))}catch(e){}M.at='price';M.fresh=true;
+  const rd=n=>Number.isFinite(n)?+n.toPrecision(12):NaN,num=()=>parseFloat(M.cur)||0,OPS={'÷':(a,b)=>b?a/b:NaN,'×':(a,b)=>a*b,'−':(a,b)=>a-b,'+':(a,b)=>a+b};
+  const fmt=(n,m=2)=>Number.isFinite(n)?(Math.abs(n)>=1e12?n.toExponential(4):n.toLocaleString('en-US',{maximumFractionDigits:m})):'Error';
+  const typed=s=>{if(s==='Error')return s;const[a,b]=s.split('.');return(a==='-'?'-':(+a).toLocaleString('en-US',{maximumFractionDigits:0}))+(b!==undefined?'.'+b:'')};
+  const money=n=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:Math.abs(n%1)>.004?2:0,maximumFractionDigits:2})+' €':'–';
+  function draw(){const P=num(),hp=M.pct!==''&&M.cur!=='Error',p=parseFloat(M.pct)||0,part=P*p/100;
+    $('cDisp').innerHTML=`<small>${esc(M.hist)||'&nbsp;'}</small>${typed(M.cur)}`;$('kPrice').firstElementChild.textContent=typed(M.cur);$('kPct').firstElementChild.textContent=M.pct;$('kHist').textContent=M.hist?' · '+M.hist:'';
+    $('kPrice').classList.toggle('act',M.at==='price');$('kPct').classList.toggle('act',M.at==='pct');
+    $('kMode').querySelectorAll('button').forEach(b=>{const o=b.dataset.m===M.mode;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)});$('kChip').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent===M.pct));
+    const T={off:['Price with '+p+'% discount',P-part,'You save',part],add:['Price with '+p+'% added',P+part,'Added',part],of:[p+'% of the price',part,'What is left',P-part]}[M.mode];
+    $('kL1').textContent=hp?T[0]:M.pct===''?'Type a percent':'–';$('kV1').textContent=hp?money(T[1]):'–';$('kL2').textContent=T[2];$('kV2').textContent=hp?money(T[3]):'–';
+    try{localStorage.setItem('cp_calc',JSON.stringify({mode:M.mode,pct:M.pct,cur:M.op||M.cur==='Error'?'0':M.cur}))}catch(e){}}
+  const err=()=>{if(M.cur==='Error'){M.cur='0';M.acc=null;M.op='';M.hist='';M.fresh=true}};
+  function key(k){err();
+    if(M.at==='pct'&&/^(\d|00|\.|⌫|C)$/.test(k)){let v=M.fresh&&!/[⌫C]/.test(k)?'':M.pct;M.fresh=false;if(k==='C')v='';else if(k==='⌫')v=v.slice(0,-1);else if(k==='.')v=v.includes('.')?v:(v||'0')+'.';else v=(v+k).replace(/^0+(?=\d)/,'');if(/^\d{0,4}(\.\d{0,2})?$/.test(v))M.pct=v;draw();return}
+    M.at='price';
+    if(/^(\d|00)$/.test(k)){if(M.fresh){M.cur='';M.fresh=false;if(M.done){M.hist='';M.done=false}}const v=(M.cur+k).replace(/^(-?)0+(?=\d)/,'$1');if(v.replace(/\D/g,'').length<=12)M.cur=v||'0'}
+    else if(k==='.'){if(M.fresh){M.cur='0';M.fresh=false;if(M.done){M.hist='';M.done=false}}if(!M.cur.includes('.'))M.cur+='.'}
+    else if(k==='⌫'){if(!M.fresh||!M.op){M.cur=M.cur.length>1&&!/e/.test(M.cur)?M.cur.slice(0,-1):'0';if(M.cur==='-')M.cur='0';M.fresh=false;M.done=false}}
+    else if(k==='C'){M.cur='0';M.acc=null;M.op='';M.hist='';M.fresh=true;M.done=false}
+    else if(k==='%'){const b=num(),v=M.op&&/[+−]/.test(M.op)?M.acc*b/100:b/100;M.cur=String(rd(v));M.fresh=true;M.pend=b+'%'}
+    else if(OPS[k]){if(M.op&&!M.fresh||M.pend)eq(true);M.acc=num();M.op=k;M.hist=fmt(M.acc,8)+' '+k;M.fresh=true;M.done=false;M.pend=''}
+    else if(k==='=')eq();
+    draw()}
+  function eq(q){if(!M.op)return;const b=num(),v=rd(OPS[M.op](M.acc,b));M.hist=fmt(M.acc,8)+' '+M.op+' '+(M.pend||fmt(b,8))+' =';M.pend='';M.cur=Number.isFinite(v)?String(Math.abs(v)<1e-6||Math.abs(v)>=1e15?+v.toFixed(8):v):'Error';M.op='';M.acc=null;M.fresh=true;M.done=!q}
+  function paste(t){t=t.replace(/[^\d.,-]/g,'');const c=t.lastIndexOf(','),d=t.lastIndexOf('.'),m=Math.max(c,d);let v;if(m<0)v=t;else{const both=c>=0&&d>=0,tail=t.length-m-1,many=(t.match(/[.,]/g)||[]).length>1&&!both;v=!both&&(many||tail===3&&!/^-?0[.,]/.test(t))?t.replace(/[.,]/g,''):t.slice(0,m).replace(/[.,]/g,'')+'.'+t.slice(m+1)}
+    const n=parseFloat(v);if(!Number.isFinite(n)||Math.abs(n)>=1e12)return;if(M.at==='pct')M.pct=String(Math.abs(n));else{M.cur=String(n);M.done=false}M.fresh=true;draw()}
+  $('cKeys').innerHTML='C|⌫|%|÷|7|8|9|×|4|5|6|−|1|2|3|+|0|00|.|='.split('|').map(x=>`<button type="button" class="${'÷×−+%C⌫'.includes(x)?'op':x==='='?'eq':''}" aria-label="${{C:'Clear','⌫':'Delete last digit','÷':'Divide','×':'Multiply','−':'Minus','+':'Plus','=':'Equals','%':'Percent'}[x]||x}">${x}</button>`).join('');
+  $('cKeys').onclick=e=>{const b=e.target.closest('button');if(b){key(b.textContent);b.blur()}};
+  $('kMode').onclick=e=>{const b=e.target.closest('button');if(b){M.mode=b.dataset.m;draw();b.blur()}};$('kChip').onclick=e=>{const b=e.target.closest('button');if(b){M.pct=b.textContent;M.fresh=true;draw();b.blur()}};
+  $('kPrice').onclick=()=>{if(M.at!=='price'){M.at='price';M.fresh=true}draw();$('kPrice').blur()};$('kPct').onclick=()=>{M.at='pct';M.fresh=true;draw();$('kPct').blur()};
+  const here=()=>document.body.classList.contains('clc')&&$('ov').hidden&&!mxRun&&$('mm').offsetParent===null;
+  addEventListener('keydown',e=>{if(!here()||e.ctrlKey||e.metaKey||e.altKey)return;const k={'/':'÷','*':'×','x':'×','-':'−',',':'.','Enter':'=','Backspace':'⌫','Delete':'C','Escape':'C'}[e.key]||e.key;
+    if(e.key==='Tab'){e.preventDefault();M.at=M.at==='price'?'pct':'price';M.fresh=true;draw();return}
+    if(/^[\d.+%=C⌫÷×−]$/.test(k)&&!(k==='C'&&e.key==='C')){e.preventDefault();key(k)}});
+  addEventListener('paste',e=>{if(here()){const t=e.clipboardData?.getData('text');if(t){e.preventDefault();paste(t)}}});
+  draw();return{M,key,draw,paste}})();
+
+/* ---------------- garden, loaded only when it is opened ---------------- */
+const GK='cp_garden_v1';let GD=null,gdT=null;
+const gdApi={signed:()=>ONLINE&&!!S.uid&&!!S.profile,
+  /* the newest copy wins: account, this device before sign-in, or what was changed a moment ago */
+  get(){const l=this.dev();if(!this.signed()){this.mem=null;return l}
+    if(this.uid!==S.uid){this.uid=S.uid;this.mem=null}const a=S.profile.garden;let v=a;if(!a&&l)v=l;if(this.mem&&(!v||(this.mem.m||0)>(v.m||0)))v=this.mem;
+    if(v&&v!==a){this.mem=v;this.t=Date.now();S.profile.garden=v;saveProfile(true)}else if(a&&l&&Date.now()-(this.t||0)>3000)try{localStorage.removeItem(GK)}catch(e){}
+    return S.profile.garden},
+  dev(){try{return JSON.parse(localStorage.getItem(GK)||'null')}catch(e){return null}},
+  set(v){v.m=Date.now();if(this.signed()){this.mem=v;this.uid=S.uid;S.profile.garden=v;saveProfile(true)}else try{localStorage.setItem(GK,JSON.stringify(v))}catch(e){}},
+  now(){return Date.now()+(+window.CP_GDT||0)},toast,openModal,closeModal};
+async function garden(on){if(!on){GD?.hide();return}if(GD){GD.show();return}if(gdT)return;gdT=1;
+  try{const m=await import('./garden.js?v='+'949cf615');GD=m.mount($('gdPg'),gdApi);if(document.body.classList.contains('gdn'))GD.show();window.CP.gd=GD}catch(e){console.warn(e);gdT=null;toast('The garden did not load. Check the internet and press Garden again.')}}
 
 /* ---------------- project next to the logo ---------------- */
 function chip(){renderUser();const b=$('projBtn');if(!S.profile){b.innerHTML=`<span class="dot none"></span><span class="pt"><b>Projects</b><small>${ONLINE?'Sign in to see yours':'Open the calendar to start'}</small></span>`;return}
@@ -1013,7 +1119,7 @@ function settings(){const P=S.profile;
   $('sDone').onclick=()=>{P.name=$('sName').value.trim()||P.name;saveProfile(true);renderUser();closeModal()};
   if(MODE==='fb')$('outBtn').onclick=()=>{started=false;clearTimeout(tickT);S.unlocked.clear();S.active=null;closeModal();FX.A.signOut(FX.auth)};
   $('resetBtn').onclick=()=>{openModal(`<h2>Erase everything?</h2><p>This removes your profile, projects, notes, files and marked dates. It can't be undone.</p><div class="row" style="justify-content:flex-end"><button class="btn" id="rNo">Keep</button><button class="btn warn" id="rYes">Erase</button></div>`);
-    $('rNo').onclick=settings;$('rYes').onclick=async()=>{for(const p of projects())await deleteProject(p.id,true);for(const k in S.items)wItem(k,null);S.items={};
+    $('rNo').onclick=settings;$('rYes').onclick=async()=>{gdApi.mem=null;try{localStorage.removeItem(GK)}catch(e){}for(const p of projects())await deleteProject(p.id,true);for(const k in S.items)wItem(k,null);S.items={};
       if(ONLINE){const{F,db}=FX;for(const c in S.links)F.deleteDoc(F.doc(db,'users',S.uid,'links',c)).catch(()=>{});F.deleteDoc(F.doc(db,'users',S.uid)).catch(()=>{})}else{try{localStorage.removeItem(LKEY)}catch(e){}}
       S.profile=null;S.active=null;closeModal();welcome()}};
 }
@@ -1111,7 +1217,7 @@ function renderClientCard(pid){const p=S.items[pid];if(!p)return;const perms=sha
   openModal(`<h2>Client card</h2><p class="muted" style="margin-top:-4px">Your client opens the link, signs in with any e-mail, and the project is saved in their account. Changes you make later show up for them automatically.</p>
   ${cardHTML(d,'From '+S.profile.name)}
   <label class="lbl" style="margin-top:12px">Client can see</label>
-  <div class="chips" id="perms">${[['dates','Dates'],['calc','Calculator'],['files','Files'],['notes','Client notes']].map(([k,l])=>`<button type="button" data-k="${k}" class="${perms[k]?'on':''}">${l}</button>`).join('')}<button type="button" class="lockd" disabled>Private notes</button></div>
+  <div class="chips" id="perms">${[['dates','Dates'],['calc','Shooting calculation'],['files','Files'],['notes','Client notes']].map(([k,l])=>`<button type="button" data-k="${k}" class="${perms[k]?'on':''}">${l}</button>`).join('')}<button type="button" class="lockd" disabled>Private notes</button></div>
   ${MODE==='fb'?(link?`<div class="linkrow"><input type="text" id="shLink" value="${esc(link)}" readonly><button class="btn pri" id="shCopy">Copy link</button></div><div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn sm" id="shBack">Back</button><button class="btn warn sm" id="shStop">Stop sharing</button></div>`
    :`<div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn" id="shBack">Back</button><button class="btn pri" id="shMake">Create link</button></div>`)
    :`<p class="muted" style="margin-top:12px;color:var(--warn)">Client links start working when online accounts are switched on. This is a preview of what your client will see.</p><div class="row" style="margin-top:6px"><button class="btn" id="shBack">Back</button></div>`}`,{kind:'client:'+pid,noFocus:true});
@@ -1161,7 +1267,7 @@ function cutKind(k,lo,hi){const x=ctx();const out=[];(x.calc[k]||[]).forEach(r=>
 function renderColors(){$('colors').innerHTML=COLORS.map(c=>`<button class="sw${c===S.color?' on':''}" data-c="${c}" style="background-color:${c}" aria-label="Colour"></button>`).join('')}
 $('colors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.color=b.dataset.c;renderColors()});
 function renderMarkFor(){const ps=projects().filter(p=>isOpen(p.id));const own=S.active&&!S.active.startsWith('L:')&&isOpen(S.active)?S.active:'';
-  $('markFor').innerHTML='<optgroup label="Calendar marks"><option value="">No project</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'</optgroup><optgroup label="Calculator dates"><option value="@pause">Pause dates</option><option value="@test">Test days</option><option value="@travel">Travel days</option></optgroup>';
+  $('markFor').innerHTML='<optgroup label="Calendar marks"><option value="">No project</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'</optgroup><optgroup label="Shooting calculation"><option value="@pause">Pause dates</option><option value="@test">Test days</option><option value="@travel">Travel days</option></optgroup>';
   $('markFor').value=S.kind?'@'+S.kind:own;$('markFor').disabled=!!S.active?.startsWith('L:')}
 $('markFor').addEventListener('change',e=>{const v=e.target.value;if(v.startsWith('@')){S.kind=v.slice(1);return}S.kind=null;S.active=v||null;if(v)S.color=S.items[v].color;softRefresh();showDates(v)});
 $('toolSeg').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tool=b.dataset.t;S.anchor=null;$('toolSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('grid').classList.toggle('drag',S.tool==='drag'||S.tool==='erase');renderCal();if(S.tool==='erase')eraseHint()});
@@ -1288,7 +1394,7 @@ const GL='アイウエオカキクケコサシスセソタチツテトナニヌ�
 const rg=()=>GL[Math.floor(Math.random()*GL.length)];
 let mxRun=null,saved=[];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function setAsleep(on){try{on?localStorage.setItem('sched_asleep','1'):localStorage.removeItem('sched_asleep')}catch(e){}for(const el of document.querySelectorAll('header,main,#cal,#dcc,#wake,#ov,#gate,#tabs,#ctabs'))el.inert=on}
+function setAsleep(on){try{on?localStorage.setItem('sched_asleep','1'):localStorage.removeItem('sched_asleep')}catch(e){}for(const el of document.querySelectorAll('header,main,#cal,#calcPg,#gdPg,#dcc,#wake,#ov,#gate,#tabs,#ctabs'))el.inert=on}
 function rain(){const c=$('mxc'),x=c.getContext('2d');const dpr=Math.min(2,devicePixelRatio||1);
   const W=c.width=innerWidth*dpr,H=c.height=innerHeight*dpr;const fs=16*dpr,cols=Math.ceil(W/fs);const y=Array.from({length:cols},()=>-Math.random()*H/fs*1.2);
   let spawn=true,last=0;x.font=`${fs}px "JetBrains Mono",monospace`;
@@ -1303,8 +1409,8 @@ function scramble(){const w=document.createTreeWalker(document.body,NodeFilter.S
   let k=0;const iv=setInterval(()=>{k++;for(const[node,orig]of saved)node.nodeValue=[...orig].map(ch=>ch.trim()&&Math.random()<k/10?rg():ch).join('');if(k>12)clearInterval(iv)},110);mxRun.iv=iv}
 function fall(el,delay,dist,rot){el.classList.add('fall');el.style.transitionDelay=delay+'s';el.style.transform=`translateY(${dist}px) rotate(${rot}deg)`;el.style.opacity='0'}
 function fallAll(){const H=innerHeight;
-  document.querySelectorAll('#logo,#clock,#date,#userBtn,#pageBar>*,#projBtn,#hr,main h2,#list h3,#list .fl button,#pick>*,#mkr2,#stage>*,#verdict,#cams button,#rail>*,#rec>*,#dcb,#src,#q,.xa,#zoom,#cal h2,#calcFor,#calTop>*,.tools>*,.dow,.day,.stat,#projList li,#newProj,.krow,.prow,.two,.legend,#due,#cLinkRow,#tabs,#ctabs').forEach(el=>fall(el,Math.random()*1.1,H*1.3,(Math.random()*24-12).toFixed(1)));
-  document.querySelectorAll('main>section,#cal>section,#dcc,#pageBar,#clockBox').forEach(el=>fall(el,1.2+Math.random()*.5,H*1.4,(Math.random()*10-5).toFixed(1)))}
+  document.querySelectorAll('#logo,#clock,#date,#userBtn,#pageBar>*,#projBtn,#hr,main h2,#list h3,#list .fl button,#pick>*,#mkr2,#stage>*,#verdict,#cams button,#rail>*,#rec>*,#dcb,#src,#q,.xa,#zoom,#calcPg h2,#cDisp,#cKeys button,#kMode button,#kChip button,.pin>div,.pres>div,#gdTools,#gdInfo,#gdBasket,#gdCard,#cal h2,#calcFor,#calTop>*,.tools>*,.dow,.day,.stat,#projList li,#newProj,.krow,.prow,.two,.legend,#due,#cLinkRow,#tabs,#ctabs').forEach(el=>fall(el,Math.random()*1.1,H*1.3,(Math.random()*24-12).toFixed(1)));
+  document.querySelectorAll('main>section,#cal>section,#calcPg>.card,#dcc,#pageBar,#clockBox').forEach(el=>fall(el,1.2+Math.random()*.5,H*1.4,(Math.random()*10-5).toFixed(1)))}
 function wakeUp(){if(mxRun)return;closeModal();$('clockBox').classList.remove('open');$('pMenu').hidden=true;mxRun={};setAsleep(true);$('wake').hidden=true;
   $('mx').classList.add('on');$('mxOn').classList.remove('show');$('mxMsg').style.opacity=0;$('mxBlack').style.opacity=0;
   if(RM){$('mxBlack').style.opacity=1;setTimeout(sayWake,800);return}
@@ -1321,7 +1427,7 @@ $('mxOn').addEventListener('click',()=>{if(mxRun?.raf)cancelAnimationFrame(mxRun
 
 renderColors();
 try{if(localStorage.getItem('sched_asleep')==='1')asleepNow()}catch(e){}
-if(location.hash==='#calendar'||pendingCode||/[?&]oobCode=/.test(location.search))CP.go(true);
+if(location.hash==='#calendar'||pendingCode||/[?&]oobCode=/.test(location.search))CP.go(true);else if(location.hash==='#calculator')CP.go('calc');else if(location.hash==='#garden')CP.go('garden');
 chip();boot();S.booted=true;
 </script>
 </body>
