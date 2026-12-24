@@ -6,7 +6,7 @@
 <title>Cineplanet Tool</title>
 <script>
 /* Always the newest version: compares this page with version.txt and reloads once if it is older. */
-{const V='8808351a46',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
+{const V='20a3d0ec51',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const u=new URL(location.href);
   if(!/^[0-9a-f]{10}$/.test(t)||t===V||u.searchParams.get('v')===t)return;
   if(!first){const o=document.getElementById('ov'),a=document.activeElement;if(o&&!o.hidden||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return}
@@ -1109,7 +1109,7 @@ let GB=null,gbT=null,GR={};
 const gbApi={toast,signed:()=>ONLINE&&!!S.uid,addGear(g){const{F,db}=FX;return F.setDoc(F.doc(db,'gear',S.uid+'_'+g.kind+'_'+g.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60)),{...g,uid:S.uid})}};
 function watchGear(){FX.F.onSnapshot(FX.F.collection(FX.db,'gear'),q=>{const o={};q.forEach(d=>{o[d.id]=d.data()});GR=o;GB?.gear(o)},()=>{})}
 async function gimbal(on){if(!on){GB?.hide();return}if(GB){GB.show();return}if(gbT)return;gbT=1;
-  try{const m=await import('./gimbal.js?v='+'27bea602');GB=await m.mount($('gbPg'),gbApi);GB.gear(GR);window.CP.gb=GB}catch(e){console.warn(e);gbT=null;toast('Gimbal test did not load. Check the internet and press it again.')}}
+  try{const m=await import('./gimbal.js?v='+'2991929c');GB=await m.mount($('gbPg'),gbApi);GB.gear(GR);window.CP.gb=GB}catch(e){console.warn(e);gbT=null;toast('Gimbal test did not load. Check the internet and press it again.')}}
 
 /* ---------------- project next to the logo ---------------- */
 function chip(){renderUser();const b=$('projBtn');if(!S.profile){b.innerHTML=`<span class="dot none"></span><span class="pt"><b>Projects</b><small>${ONLINE?'Sign in to see yours':'Open the calendar to start'}</small></span>`;return}

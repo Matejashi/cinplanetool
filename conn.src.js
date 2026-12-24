@@ -1,4 +1,5 @@
 /* Connections: power, video, mount and the check before power-up. All facts come from gimbal-data.json. */
+import {tune} from './tune.src.js';
 const el=(t,p={},...c)=>{const n=Object.assign(document.createElement(t),p);n.append(...c);return n};
 const r1=n=>String(Math.round(n*10)/10),vt=v=>v[0]==v[1]?r1(v[0])+' V':r1(v[0])+' to '+r1(v[1])+' V';
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./i,'').toLowerCase()}catch(e){return''}};
@@ -36,6 +37,7 @@ export function connect(ctx){const{root,state,data,ga,save}=ctx,card=root.queryS
   const show=t=>{tab=t;for(const b of tb.children){const o=b.dataset.t==t;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)}mv.hidden=t!='move';box.hidden=t=='move';if(t!='move')draw();card.scrollTop=0};
   tb.onclick=e=>{const t=e.target.dataset.t;if(t)show(t)};
   function draw(){if(tab=='move')return;box.textContent='';const st=state(),A=advice(data,st,ga);
+    if(tab=='tune'){tune(box,data,st,ctx.bal(),save,draw);return}
     if(tab=='plug'){let sec='';A.out.forEach(a=>{if(a.sec!=sec){sec=a.sec;box.append(el('h3',{textContent:sec}))}const d=el('div',{className:'cn '+a.k});if(a.k)d.append(el('em',{textContent:{ok:'OK',no:'Not allowed',w:'Careful'}[a.k]}));d.append(el('b',{textContent:a.t}),el('span',{textContent:a.x}));if(a.src)d.append(el('small',{},'Source: ',el('a',{href:a.src,target:'_blank',rel:'noopener',textContent:host(a.src)})));box.append(d)});
       if(A.io){box.append(el('h3',{textContent:'Outputs on this head'}));A.io.outs.forEach(o=>box.append(el('div',{className:'cn'},el('b',{textContent:o.n}),el('span',{textContent:vt(o.v)+(o.a?', up to '+o.a+' A'+(o.sh?' together':''):'')+(o.c?', '+o.c:'')+(o.t?'. '+o.t:'')}))))}
       box.append(el('p',{className:'muted',textContent:'Published figures. Check the plug, the polarity and the revision of your own unit before the first power-up.',style:'margin-top:10px'}))}
