@@ -6,7 +6,7 @@
 <title>Cineplanet Tool</title>
 <script>
 /* Always the newest version: compares this page with version.txt and reloads once if it is older. */
-{const V='22f8a96925',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
+{const V='214cce8279',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const u=new URL(location.href);
   if(!/^[0-9a-f]{10}$/.test(t)||t===V||u.searchParams.get('v')===t)return;
   if(!first){const o=document.getElementById('ov'),a=document.activeElement;if(o&&!o.hidden||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return}
@@ -1105,9 +1105,11 @@ async function garden(on){if(!on){GD?.hide();return}if(GD){GD.show();return}if(g
   try{const m=await import('./garden.js?v='+'cf745f30');GD=m.mount($('gdPg'),gdApi);if(document.body.classList.contains('gdn'))GD.show();window.CP.gd=GD}catch(e){console.warn(e);gdT=null;toast('The garden did not load. Check the internet and press Garden again.')}}
 
 /* ---------------- gimbal test, loaded only when it is opened (source: gimbal.src.js) ---------------- */
-let GB=null,gbT=null;
+let GB=null,gbT=null,GR={};
+const gbApi={toast,signed:()=>ONLINE&&!!S.uid,addGear(g){const{F,db}=FX;return F.setDoc(F.doc(db,'gear',S.uid+'_'+g.kind+'_'+g.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60)),{...g,uid:S.uid})}};
+function watchGear(){FX.F.onSnapshot(FX.F.collection(FX.db,'gear'),q=>{const o={};q.forEach(d=>{o[d.id]=d.data()});GR=o;GB?.gear(o)},()=>{})}
 async function gimbal(on){if(!on){GB?.hide();return}if(GB){GB.show();return}if(gbT)return;gbT=1;
-  try{const m=await import('./gimbal.js?v='+'1206d728');GB=await m.mount($('gbPg'),{toast});window.CP.gb=GB}catch(e){console.warn(e);gbT=null;toast('Gimbal test did not load. Check the internet and press it again.')}}
+  try{const m=await import('./gimbal.js?v='+'96005055');GB=await m.mount($('gbPg'),gbApi);GB.gear(GR);window.CP.gb=GB}catch(e){console.warn(e);gbT=null;toast('Gimbal test did not load. Check the internet and press it again.')}}
 
 /* ---------------- project next to the logo ---------------- */
 function chip(){renderUser();const b=$('projBtn');if(!S.profile){b.innerHTML=`<span class="dot none"></span><span class="pt"><b>Projects</b><small>${ONLINE?'Sign in to see yours':'Open the calendar to start'}</small></span>`;return}
@@ -1126,7 +1128,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#pMenu'))$('pMenu').
 /* ---------------- expanded list: lenses and cameras typed in by people ---------------- */
 const XK='cp_expanded';let XD={},draft=null;
 const xLoad=()=>{try{return JSON.parse(localStorage.getItem(XK)||'{}')||{}}catch(e){return{}}};
-function watchX(){if(!ONLINE){XD=xLoad();CP.setExpanded(XD);return}FX.F.onSnapshot(FX.F.collection(FX.db,'expanded'),q=>{const o={};q.forEach(d=>{o[d.id]=d.data()});XD=o;CP.setExpanded(o)},()=>{})}
+function watchX(){if(!ONLINE){XD=xLoad();CP.setExpanded(XD);return}watchGear();FX.F.onSnapshot(FX.F.collection(FX.db,'expanded'),q=>{const o={};q.forEach(d=>{o[d.id]=d.data()});XD=o;CP.setExpanded(o)},()=>{})}
 CP.canDel=d=>!ONLINE||(S.profile&&S.uid&&(canManage()||d.uid===S.uid));
 CP.del=async id=>{if(!ONLINE){delete XD[id];localStorage.setItem(XK,JSON.stringify(XD));CP.setExpanded(XD);toast('Removed.');return}try{await FX.F.deleteDoc(FX.F.doc(FX.db,'expanded',id));toast('Removed.')}catch(e){toast('Could not remove it.')}};
 async function saveX(d){d={...d,at:Date.now(),by:S.profile?.name||'',uid:S.uid||'local'};const id=(d.kind==='camera'?'c_':'l_')+uid();

@@ -19,6 +19,18 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow delete: if signedIn() && id.matches(request.auth.uid + '_.*');
     }
+    // Gimbal test: cameras and lenses people typed in, to be checked. Everybody sees them, no e-mail is stored.
+    match /gear/{id} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && (resource == null || resource.data.uid == request.auth.uid)
+        && request.resource.data.kind in ['lens', 'cam']
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.kg is number && request.resource.data.kg > 0 && request.resource.data.kg <= 60
+        && request.resource.data.at is number
+        && request.resource.data.keys().hasOnly(['kind','name','kg','at','uid']);
+      allow delete: if isMaster() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
     // Expanded list: everybody sees it, signed-in people add to it, the author or the master removes.
     match /expanded/{id} {
       allow read: if true;
