@@ -6,7 +6,7 @@
 <title>Cineplanet Tool</title>
 <script>
 /* Always the newest version: compares this page with version.txt and reloads once if it is older. */
-{const V='0d0fb17b67',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
+{const V='53f097bd19',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const u=new URL(location.href);
   if(!/^[0-9a-f]{10}$/.test(t)||t===V||u.searchParams.get('v')===t)return;
   if(!first){const o=document.getElementById('ov'),a=document.activeElement;if(o&&!o.hidden||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return}
@@ -619,11 +619,11 @@ body.clc #tag,body.gdn #tag{visibility:hidden}
 
 @media(min-width:901px) and (max-width:1100px){#dj.on #djI{display:none}body.djon #dcb{padding-left:200px!important}}
 /* gimbal test page, and room for seven buttons in the page bar */
-body:not(.gbl) #gbPg{display:none!important}body.gbl main,body.gbl #tabs,body.gbl #dcc{display:none!important}body.gbl #wrap{height:calc(100dvh/var(--k,1))}body.gbl #tag{visibility:hidden}
+body:not(.gimb) #gbPg{display:none!important}body.gimb main,body.gimb #tabs,body.gimb #dcc{display:none!important}body.gimb #wrap{height:calc(100dvh/var(--k,1))}body.gimb #tag{visibility:hidden}
 #pgGimbal{min-width:max-content}@media(max-width:1330px){#pageBar>a svg{display:none}}
 @media(min-width:1331px){html header{grid-template-columns:1fr 560px auto 250px 1fr!important}}
 @media(max-width:1330px){.gbx{display:none}}@media(min-width:901px) and (max-width:1330px){html header{grid-template-columns:auto 410px auto minmax(100px,170px) 1fr!important}}
-@media(min-width:901px){body.gbl #dj{left:24px}}@media(max-width:900px){body.gbl #dj{bottom:9px}body.gbl #wake{bottom:10px}#pageBar>*{padding:0 2px!important;font-size:13px!important}body.focus #pageBar>*{font-size:11.5px!important}}
+@media(min-width:901px){body.gimb #dj{left:24px}}@media(max-width:900px){body.gimb #dj{bottom:9px}body.gimb #wake{bottom:10px}#pageBar>*{padding:0 2px!important;font-size:13px!important}body.focus #pageBar>*{font-size:11.5px!important}}
 /* garden buttons, top to bottom: Morphin', NUKE, Wife */
 #gdMorph{bottom:184px}#gdNuke{bottom:132px}#gdWife{bottom:80px}
 @media(max-width:900px){#gdMorph{top:158px!important;bottom:auto}#gdNuke{top:208px!important;bottom:auto}#gdWife{top:258px!important;bottom:auto}}
@@ -1044,7 +1044,7 @@ let tickT=null;
 function tick(){clearTimeout(tickT);if($('clockBox').matches(':hover,.open'))renderStats();tickT=setTimeout(tick,1000)}
 
 /* ---------------- pages: Tool / Calendar ---------------- */
-const PG={tool:['pgTool','',''],cal:['pgCal','cal','#calendar'],calc:['pgCalc','clc','#calculator'],gimbal:['pgGimbal','gbl','#gimbal'],garden:['pgGarden','gdn','#garden']};
+const PG={tool:['pgTool','',''],cal:['pgCal','cal','#calendar'],calc:['pgCalc','clc','#calculator'],gimbal:['pgGimbal','gimb','#gimbal'],garden:['pgGarden','gdn','#garden']};
 CP.go=x=>{const to=x===true?'cal':x===false?'tool':x,cal=to==='cal';for(const k in PG){const[id,c]=PG[k],o=k===to;if(c)document.body.classList.toggle(c,o);$(id).classList.toggle('on',o);$(id).setAttribute('aria-pressed',o)}
   try{history.replaceState(null,'',location.pathname+location.search+PG[to][2])}catch(e){}
   $('pMenu').hidden=true;$('toast').classList.remove('on','act');dispatchEvent(new Event('resize'));garden(to==='garden');gimbal(to==='gimbal');if(cal&&!S.profile&&(ONLINE?S.wantWelcome:S.booted)&&!welcomeOpen)welcome();else if(cal&&S.profile)softRefresh()};
@@ -1109,7 +1109,7 @@ let GB=null,gbT=null,GR={};
 const gbApi={toast,signed:()=>ONLINE&&!!S.uid,addGear(g){const{F,db}=FX;return F.setDoc(F.doc(db,'gear',S.uid+'_'+g.kind+'_'+g.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60)),{...g,uid:S.uid})}};
 function watchGear(){FX.F.onSnapshot(FX.F.collection(FX.db,'gear'),q=>{const o={};q.forEach(d=>{o[d.id]=d.data()});GR=o;GB?.gear(o)},()=>{})}
 async function gimbal(on){if(!on){GB?.hide();return}if(GB){GB.show();return}if(gbT)return;gbT=1;
-  try{const m=await import('./gimbal.js?v='+'a1b60f48');GB=await m.mount($('gbPg'),gbApi);GB.gear(GR);window.CP.gb=GB}catch(e){console.warn(e);gbT=null;toast('Gimbal test did not load. Check the internet and press it again.')}}
+  try{const m=await import('./gimbal.js?v='+'d09f0216');GB=await m.mount($('gbPg'),gbApi);GB.gear(GR);window.CP.gb=GB}catch(e){console.warn(e);gbT=null;toast('Gimbal test did not load. Check the internet and press it again.')}}
 
 /* ---------------- project next to the logo ---------------- */
 function chip(){renderUser();const b=$('projBtn');if(!S.profile){b.innerHTML=`<span class="dot none"></span><span class="pt"><b>Projects</b><small>${ONLINE?'Sign in to see yours':'Open the calendar to start'}</small></span>`;return}
