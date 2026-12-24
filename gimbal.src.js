@@ -3,23 +3,8 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OBJLoader} from 'three/examples/jsm/loaders/OBJLoader.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-/* name, own weight kg, payload kg, largest camera [width, height] mm if published */
-const HEADS=[['DJI Ronin 2',5,13.6,[170,190]],['DJI RS 4 Pro',1.6,4.5],['DJI RS 5',1.46,3],['DJI RS 4',1.4,3],['Freefly MoVI Pro',2.65,6.8,[200,175]],['Freefly MoVI XL',11.3,22.7,[255,289]],['ARRI SRH-3',9,30],['ARRI SRH-360',11.6,30]];
-/* name, kg, length, height, width mm, 1 = size is an estimate */
-const CAMS=[['ARRI ALEXA 35',2.9,203,147,152.5],['ARRI ALEXA 35 Xtreme',3,203,147,152.5,1],['ARRI ALEXA 265',3.3,207,147,163.5],['ARRI ALEXA Mini',2.3,188,143,140,1],['ARRI ALEXA Mini LF',2.6,188,143,140,1],['Sony BURANO',2.9,218,143,146],['Sony FX5',.75,86,79,132],['Sony FX6',.89,153,116,114,1],['Sony FX9',2,229,142.5,146],['Sony VENICE 2 8K',4.3,250,158,152],['Sony VENICE 6K',3.9,234,158,152,1]];
-/* set: front mm, {focal:[kg, length mm, 1 = length is an estimate]} */
-const e=(o,l)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[v,l,1]]));
-const LENS={
-'ARRI Signature Prime':[114,{18:[2,178],21:[1.9,178],25:[1.9,178],29:[1.8,178],...e({35:1.7,40:1.8,47:1.8,58:1.9,75:1.9,95:1.9},178),...e({125:2.3},205),...e({150:3.3},250),...e({200:2.8},265)}],
-'Cooke S7/i':[110,{16:[4,198],18:[3.5,198],21:[3.3,198],25:[3.3,183],27:[3.3,183],32:[3.4,178],40:[3.5,188],...e({50:3.4,65:3,75:3,100:3.3,135:3.7},188)}],
-'Cooke S8/i FF':[104,e({25:2.47,32:2.43,40:2.37,50:2.16,75:2.48,100:2.4,135:3.2},170)],
-'Cooke Panchro/i Classic S35':[110,e({18:1.6,25:1.5,32:1.2,50:1.5,75:1.8,100:1.8},140)],
-'Leitz Summilux-C':[95,e({16:1.7,18:1.6,21:1.6,25:1.8,29:1.7,35:1.6,40:1.6,50:1.8,65:1.7,75:1.6,100:1.6,135:3.4},142)],
-'Atlas Orion 2x':[114,{...e({21:3.1,25:2.8},190),32:[2.1,170],40:[2.4,188],50:[2.3,178],65:[2.3,183],80:[2.7,213],100:[3,249]}],
-'Angenieux EZ S35':[114,{'15-40':[2.12,210],'30-90':[2.15,226]}],
-'Angenieux EZ FF':[114,{'22-60':[2.07,210],'45-135':[2.05,226]}],
-'Angenieux Optimo Ultra 12x':[162,{'24-290':[12.6,472],'26-320':[12.75,481],'36-435':[12.75,523]}],
-'ARRI Alura':[114,{'15.5-45':[2.2,220,1],'30-80':[2.2,220,1],'45-250':[7.5,370]}]};
+/* weights and sizes live in gimbal-data.json: heads [name, kg, payload, space], cams [name, kg, L, H, W, estimate, source], lens {set:{d,src,f:{focal:[kg, L, estimate, front]}}} */
+let HEADS=[],CAMS=[],LENS={};
 const ACC=[['cforce mini',.17,'right'],['cforce mini RF',.21,'right'],['cforce plus (no clamp)',.33,'right'],['Focusbug (horns only)',.17,'top'],['Focusbug OV.1',.28,'top'],['Plate, rods, cables',.4,'bottom'],['Battery',null,'back'],['Wireless video',null,'camtop'],['Matte box',null,'front'],['Monitor',null,'camtop']];
 const POS={front:'Front of lens',top:'Above lens',left:'Lens, left',right:'Lens, right',bottom:'Under camera',camtop:'Top of camera',back:'Behind camera'};
 const CSS=`
@@ -46,27 +31,28 @@ const CSS=`
 const K='cp_gimbal_v1',rd=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(x){return{}}};
 const f=(n,d)=>(Math.abs(n)<Math.pow(10,-d)/2?0:n).toFixed(d),norm=s=>s.toLowerCase().replace(/[^a-z0-9.\-]+/g,' ').trim(),G=9.81,R=Math.PI/180;
 const el=(t,p={},...c)=>{const n=Object.assign(document.createElement(t),p);n.append(...c);return n};
-export function mount(root,api){
+export async function mount(root,api){
+const DATA=await fetch('gimbal-data.json?t='+Math.floor(Date.now()/36e5)).then(r=>{if(!r.ok)throw Error('data');return r.json()});HEADS=DATA.heads;CAMS=DATA.cams;LENS=DATA.lens;
 const $=i=>root.querySelector('#'+i);document.head.append(el('style',{textContent:CSS}));
-root.innerHTML=`<div class="card" id="gbEq"><h2>Equipment</h2><div id="gbI"></div><p id="gbE" aria-live="polite"></p><select id="gbAdd" aria-label="Add equipment"></select><h2>Saved setups</h2><select id="gbSet" aria-label="Open a saved setup"></select><div class="gbH"><button class="b" type="button" id="gbSave">Save setup</button><button class="b" type="button" id="gbDel">Delete</button></div><p class="muted" style="margin:6px 0 0">Setups are kept on this device.</p></div>
+root.innerHTML=`<div class="card" id="gbEq"><h2>Equipment</h2><div id="gbI"></div><p id="gbE" aria-live="polite"></p><select id="gbAdd" aria-label="Add equipment"></select><h2>Saved setups</h2><select id="gbSet" aria-label="Open a saved setup"></select><div class="gbH"><button class="b" type="button" id="gbSave">Save setup</button><button class="b" type="button" id="gbDel">Delete</button></div><p class="muted" style="margin:6px 0 0">Setups are kept on this device.</p><p class="muted" id="gbN" style="margin:12px 0 0"></p></div>
 <div class="gbS"><div id="gbV" aria-live="polite" aria-atomic="true"></div><div id="gbC"><canvas role="img"></canvas><div id="gbW"><button type="button" data-a=".38,.3">3D</button><button type="button" data-a="0,.02">Side</button><button type="button" data-a="1.571,.02">Front</button><button type="button" data-a="0,1.45">Top</button></div><div id="gbL"><span><i style="background:#2f8fe8"></i>Head axis</span><span><i style="background:#e5484d"></i>Centre of gravity</span><span><i style="background:#f0a020"></i>Counterweight</span></div></div>
 <div id="gbM"></div><div id="gbA"><button class="b p" type="button" id="gbBal">Balance</button><button class="b" type="button" id="gbTest">Movement test</button><button class="b" type="button" id="gbRes">Start over</button><button class="b" type="button" id="gbPdf">Print / PDF</button></div></div>
-<div class="card"><h2>Move the head</h2><div id="gbMv"></div><h2>Plate</h2><div id="gbPl"></div><h2>Counterweight</h2><div id="gbCw"></div></div><input type="file" accept=".glb,.obj" id="gbF" hidden><datalist id="gbDl"></datalist>`;
+<div class="card"><h2>Move the head</h2><div id="gbMv"></div><h2>Plate</h2><div id="gbPl"></div><h2>Counterweight</h2><div id="gbCw"></div><h2>Check with the real rig</h2><p class="muted" style="margin:0 0 6px">Balance it by hand once, then type what you measured.</p><div class="gbD" id="gbK"></div><p id="gbKr" aria-live="polite" style="font-size:14px;margin:8px 0"></p><button class="b" type="button" id="gbKu">Use the real numbers</button></div><input type="file" accept=".glb,.obj" id="gbF" hidden><datalist id="gbDl"></datalist>`;
 const pr=el('div',{id:'gbP'});document.body.append(pr);
 const ZERO={pan:0,tilt:0,roll:0,lean:0,x:0,y:0,z:0,cw:0,lim:100,reach:200};
 const D0=()=>({head:{n:'DJI Ronin 2',m:5,max:13.6},items:[mk('cam','ARRI ALEXA 35'),mk('lens','ARRI Signature Prime 25 T1.8'),{n:'cforce mini (focus)',m:.17,p:'right'},{n:'cforce mini (iris)',m:.17,p:'left'},{n:'Focusbug (horns only)',m:.17,p:'top'},{n:'Plate, rods, cables',m:.4,p:'bottom'}],S:{...ZERO},wp:[0,0,0]});
 let db=rd();db.sets=db.sets||{};db.w=db.w||{};
 let app={cams:CAMS.map(c=>c[0]),lens:[]};
-function known(t,n){const q=norm(n);if(db.w[t+q])return{...db.w[t+q],own:1};
-  if(t=='cam'){const c=CAMS.filter(c=>q==norm(c[0])).concat(CAMS.filter(c=>q.includes(norm(c[0]).replace(/^(arri|sony) /,''))).sort((a,b)=>b[0].length-a[0].length))[0];return c&&{m:c[1],L:c[2],H:c[3],W:c[4],est:c[5]}}
-  if(t=='lens'){for(const s in LENS){const k=norm(s).replace(/^(arri|cooke|leitz|atlas|angenieux) /,'');if(!q.includes(k))continue;const r=' '+q.slice(q.indexOf(k)+k.length)+' ',fo=Object.keys(LENS[s][1]).find(x=>new RegExp('[^0-9.\\-t]'+x.replace('.','\\.')+'(mm)?(?![0-9.\\-])').test(r));if(fo){const v=LENS[s][1][fo];return{m:v[0],L:v[1],H:LENS[s][0],W:LENS[s][0],est:v[2]}}}}
+function known(t,n){const q=norm(n);if(db.w[t+q])return{...db.w[t+q],own:1,src:null};
+  if(t=='cam'){const c=CAMS.filter(c=>q==norm(c[0])).concat(CAMS.filter(c=>q.includes(norm(c[0]).replace(/^(arri|sony) /,''))).sort((a,b)=>b[0].length-a[0].length))[0];return c&&{m:c[1],L:c[2],H:c[3],W:c[4],est:c[5],src:c[6]}}
+  if(t=='lens')for(const s of Object.keys(LENS).sort((a,b)=>b.length-a.length)){const D=LENS[s],k=norm(s).replace(/^(arri|cooke|leitz|atlas|angenieux|tribe7|zeiss|sigma|sony) /,'');if(!q.includes(k)||(k=='optimo'&&q.includes('ultra')))continue;const r=' '+q.slice(q.indexOf(k)+k.length)+' ',fo=Object.keys(D.f).sort((a,b)=>b.includes(' ')-a.includes(' ')).find(x=>new RegExp('[^0-9.\\-t]'+x.toLowerCase().replaceAll('.','\\.').replace(' ','(mm)? ')+'(mm)?(?![0-9.\\-])').test(r));if(fo){const v=D.f[fo];return{m:v[0],L:v[1],H:v[3]||D.d,W:v[3]||D.d,est:v[2]||0,src:D.src}}}
   return null}
-function mk(t,n){const k=known(t,n),d=t=='cam'?{L:200,H:145,W:145}:{L:150,H:114,W:114};return{t,n,m:null,...d,est:1,...(k||{})}}
+function mk(t,n){const k=known(t,n),d=t=='cam'?{L:200,H:145,W:145}:{L:150,H:114,W:114};return{t,n,m:null,...d,est:1,src:null,own:0,...(k||{})}}
 let st=db.last&&db.last.items?db.last:D0();const fix=()=>{st.S={...ZERO,...st.S,pan:0,tilt:0,roll:0,lean:0};st.wp=st.wp||[0,0,0]};fix();
 let open=-2,anim=0,target=null,note='',models=new Map();
 const save=()=>{db.last=st;try{localStorage.setItem(K,JSON.stringify(db))}catch(x){}};
 fetch('data.json').then(r=>r.json()).then(d=>{app.cams=[...new Set([...CAMS.map(c=>c[0]),...d.cameras.map(c=>c.n)])];
-  app.lens=d.lenses.slice().sort((a,b)=>(b.cp||0)-(a.cp||0)).flatMap(s=>s.l.map(l=>s.s+' '+(Array.isArray(l.f)?l.f.join('-'):l.f)+' '+(l.t||'')))}).catch(()=>{}).finally(()=>{if(!app.lens.length)app.lens=Object.entries(LENS).flatMap(([s,v])=>Object.keys(v[1]).map(x=>s+' '+x))});
+  app.lens=d.lenses.slice().sort((a,b)=>(b.cp||0)-(a.cp||0)).flatMap(s=>s.l.map(l=>s.s+' '+(Array.isArray(l.f)?l.f.join('-'):l.f)+' '+(l.t||'')))}).catch(()=>{}).finally(()=>{if(!app.lens.length)app.lens=Object.entries(LENS).flatMap(([s,v])=>Object.keys(v.f).map(x=>s+' '+x));else app.lens.push(...['24-70 F2.8','16-35 F2.8'].map(x=>'Sony FE GM II '+x));cover()});
 function suggest(t,v){const w=norm(v).split(' ').filter(Boolean),L=t=='head'?HEADS.map(h=>h[0]):t=='cam'?app.cams:t=='lens'?app.lens:ACC.map(a=>a[0]);$('gbDl').replaceChildren(...L.filter(x=>{const n=norm(x);return w.every(y=>n.includes(y))}).slice(0,40).map(x=>el('option',{value:x})))}
 function nm(t,v,fn,lab){const i=el('input',{type:'text',value:v,autocomplete:'off'});i.setAttribute('aria-label',lab);i.setAttribute('list','gbDl');i.onfocus=()=>{suggest(t,'');i.select()};i.oninput=()=>suggest(t,i.value);i.onchange=()=>fn(i.value.trim());return i}
 function num(v,fn,lab,step=.01,min=0){const i=el('input',{type:'number',value:v??'',step,min,inputMode:min<0?'text':'decimal',placeholder:'kg?'});i.setAttribute('aria-label',lab);i.oninput=()=>{const x=parseFloat(i.value);fn(Number.isFinite(x)&&x>=min?x:null,i)};return i}
@@ -77,11 +63,12 @@ function rows(){const box=$('gbI');box.textContent='';
   if(h.m==null)r.lastChild.classList.add('bad');r.append(more(-1,'head'));if(open==-1)r.append(el('div',{className:'gbD'},lab('Max payload kg',max)));box.append(r);
   st.items.forEach((o,i)=>{const r=el('div',{className:'gbR'}),t=o.t||'acc';if(o.t)r.append(el('label',{textContent:o.t=='cam'?'Camera':'Lens'}));else if(!st.items[i-1]||st.items[i-1].t)r.append(el('label',{textContent:'Accessories'}));
     const w=num(o.m,(v,n)=>{o.m=v;n.classList.toggle('bad',v==null);own(o);draw()},'Weight of '+o.n+' in kg');if(o.m==null)w.classList.add('bad');
-    r.append(nm(t,o.n,v=>{models.delete(o);if(o.t){Object.assign(o,{x:null,y:null,z:null,own:0},mk(o.t,v));err(o.m==null?'No published weight in the list for "'+v+'". Type it once and this device remembers it.':'')}else{o.n=v;const a=ACC.find(a=>norm(a[0])==norm(v));if(a){o.m=a[1]??o.m;o.p=a[2]}}rows();draw()},o.t=='cam'?'Camera name':o.t?'Lens name':'Accessory name'),w,more(i,o.n));
+    r.append(nm(t,o.n,v=>{models.delete(o);if(o.t){Object.assign(o,{c:null},mk(o.t,v));err(o.m==null?'No published weight in the list for "'+v+'". Type it once and this device remembers it.':'')}else{o.n=v;const a=ACC.find(a=>norm(a[0])==norm(v));if(a){o.m=a[1]??o.m;o.p=a[2]}}rows();draw()},o.t=='cam'?'Camera name':o.t?'Lens name':'Accessory name'),w,more(i,o.n));
     if(open==i){const d=el('div',{className:'gbD'});
       if(o.t){for(const[k,n]of[['L','Length mm'],['H','Height mm'],['W','Width mm']])d.append(lab(n,num(o[k],v=>{if(v>0){o[k]=v;o.est=0;own(o);draw()}},n,1)));
         const cx=num(o.c??f(o.L/2,0),v=>{o.c=v;own(o);draw()},'Balance point',1);d.append(el('div',{className:'f'},lab(o.t=='cam'?'Balance point, mm from the back of the body':'Balance point, mm from the lens mount',cx)));
         d.append(el('div',{className:'f muted',textContent:(o.own?'Your own numbers. ':o.est?'Size is an estimate, check it. ':'')+'Without a measured balance point, the middle is used.'}));
+        if(o.src&&!o.own){const h=new URL(o.src).hostname.replace(/^www\./i,'').toLowerCase();d.append(el('div',{className:'f muted'},'Weight from ',el('a',{href:o.src,target:'_blank',rel:'noopener',textContent:h})))}
         const a=el('button',{className:'b',type:'button',textContent:models.has(o)?'Remove 3D model':'Load 3D model'}),q=el('div',{className:'f fx'},a);a.onclick=()=>{if(models.has(o)){models.delete(o);rows();draw()}else{target=o;$('gbF').value='';$('gbF').click()}};
         if(models.has(o)){const z=el('button',{className:'b',type:'button',textContent:'Turn model'});z.onclick=()=>{models.get(o).k=(models.get(o).k+1)%16;draw()};q.append(z)}d.append(q)}
       else{const s=el('select');for(const k in POS)s.add(new Option(POS[k],k));s.value=o.p;s.setAttribute('aria-label','Position');s.onchange=()=>{o.p=s.value;o.x=o.y=o.z=null;rows();draw()};d.append(el('div',{className:'f'},s));const P=place()[i];
@@ -101,12 +88,22 @@ $('gbF').onchange=async v=>{const file=v.target.files[0],o=target;if(!file||!o)r
   try{if(/\.glb$/i.test(file.name))new GLTFLoader().parse(await file.arrayBuffer(),'',g=>ok(g.scene),bad);else if(/\.obj$/i.test(file.name)){const m=new OBJLoader().parse(await file.text());m.traverse(q=>{if(q.isMesh)q.material=mt.grey});ok(m)}else bad()}catch(x){bad()}};
 const SL=[['gbMv','pan','Pan','°',-180,180],['gbMv','tilt','Tilt','°',-60,45],['gbMv','roll','Roll','°',-40,40],['gbMv','lean','Car or crane lean','°',-20,20],['gbPl','x','Back / forward','mm',-200,200],['gbPl','y','Down / up','mm',-40,40],['gbPl','z','Left / right','mm',-30,30],['gbPl','lim','Max slide','mm',20,200],['gbCw','cw','Weight','kg',0,8,.05],['gbCw','reach','Max distance','mm',100,350,5]];
 for(const[b,k,n,u,a,z,s]of SL){const i=el('input',{type:'range',min:a,max:z,step:s||1,id:'gb_'+k}),o=el('b',{id:'gbo_'+k}),l=el('label',{textContent:n});l.htmlFor=i.id;i.oninput=()=>{stop();note='';st.S[k]=+i.value;const S=st.S;if(k=='cw'&&S.cw>0&&!st.wp.some(Boolean))st.wp=[-S.reach,0,0];S.x=Math.max(-S.lim,Math.min(S.lim,S.x));draw()};$(b).append(el('div',{className:'gbT'},l,o,i))}
+const KI={m:null,x:null,y:null};[['m','Payload on a scale, kg',.01,0],['x','Body middle, mm forward of the tilt axis',1,-500],['y','Body middle, mm above the tilt axis',1,-300]].forEach(([k,n,s,m])=>{const i=num(null,v=>{KI[k]=v;check()},n,s,m);i.placeholder=k=='x'?'-80':k=='y'?'5':'5.8';$('gbK').append(el('div',{className:'f'},lab(n,i)));KI['e'+k]=i});
+function check(){const b=cgOf([0,0,0],false,true),p=$('gbKr'),a=[],C=cal();if(!b.m)return;if(KI.m!=null)a.push('Weight: calculated '+f(b.m,2)+' kg, real '+f(KI.m,2)+' kg.');
+  if(KI.x!=null){const d=KI.x+b.c[0];a.push('Plate: calculated '+f(-b.c[0],0)+' mm, real '+f(KI.x,0)+' mm, so '+f(Math.abs(d),0)+' mm off ('+f((KI.m||b.m)*G*Math.abs(d)/1000,2)+' Nm).')}if(KI.y!=null)a.push('Height: calculated '+f(-b.c[1],0)+' mm, real '+f(KI.y,0)+' mm.');
+  p.textContent=a.join(' ')||(C?'Real numbers are in use for this rig.':'Until you check, expect it to be off by about '+f(guess(),0)+' mm. That is a rough guess.');$('gbKu').textContent=C&&!a.length?'Back to calculated':'Use the real numbers'}
+$('gbKu').onclick=()=>{const b=cgOf([0,0,0],false,true);if(KI.m==null&&KI.x==null&&KI.y==null){if(cal()){st.cal=null;draw();return}$('gbKr').textContent='Type at least one measured number first.';return}
+  const o=cal();st.cal={sig:sig(),k:KI.m>0?KI.m/b.m:o?o.k:1,d:[KI.x!=null?-KI.x-b.c[0]:o?o.d[0]:0,KI.y!=null?-KI.y-b.c[1]:o?o.d[1]:0,0]};for(const k of['m','x','y']){KI[k]=null;KI['e'+k].value=''}draw()};
+function cover(){const L=app.lens.filter(n=>!n.startsWith('Sony FE GM II')),k=L.filter(n=>known('lens',n)?.m).length;$('gbN').textContent='Weights in the list: '+HEADS.length+' heads, '+CAMS.length+' cameras, '+k+' lenses. Checked '+new Date(DATA.checked).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'.'}
 function sliders(){for(const[,k,,u]of SL){$('gb_'+k).value=st.S[k];$('gbo_'+k).textContent=k=='cw'?f(st.S[k],2)+' kg':f(st.S[k],0)+(u=='°'?'°':' '+u)}}
 /* ---- maths. x forward, y up, z right, mm from the middle of the camera body ---- */
 const cam=()=>st.items.find(o=>o.t=='cam'),len=()=>st.items.find(o=>o.t=='lens');
 function place(){const c=cam(),l=len(),F=c.L/2,cnt={};return st.items.map(o=>{if(o.t=='cam')return[0,0,0];if(o.t=='lens')return[F+l.L/2,0,0];const k=cnt[o.p]=(cnt[o.p]||0)+1,q=(k-1)*55,a={front:[F+l.L+35+q,0,0],top:[F+l.L*.8-q*1.3,l.H/2+32,0],left:[F+l.L*.35+q,-20,-l.W/2-20],right:[F+l.L*.6-q,-20,l.W/2+20],bottom:[60,-c.H/2-10-q/3,0],camtop:[20-q*1.3,c.H/2+30,0],back:[-F-25-q,0,0]}[o.p];return a.map((v,i)=>o['xyz'[i]]??v)})}
 function mass(){const P=place(),c=cam();return st.items.map((o,i)=>{const p=P[i].slice();if(o.t=='cam'&&o.c!=null)p[0]=o.c-o.L/2;if(o.t=='lens'&&o.c!=null)p[0]=c.L/2+o.c;return[o.m||0,p]})}
-function cgOf(t,w){let m=0,s=[0,0,0];const add=(k,p)=>{m+=k;for(let i=0;i<3;i++)s[i]+=k*(p[i]+t[i])};mass().forEach(([k,p])=>add(k,p));if(w&&st.S.cw>0)add(st.S.cw,st.wp);return{m,c:s.map(v=>m?v/m:0)}}
+const sig=()=>JSON.stringify(st.items.map(o=>[o.m,o.L,o.H,o.W,o.c,o.p,o.x,o.y,o.z])),cal=()=>st.cal&&st.cal.sig==sig()?st.cal:null;
+/* rough guess of the error while balance points are not measured: 5% of the body, 8% of the lens, 15 mm for accessories */
+function guess(){let v=0,m=0;for(const o of st.items){const k=o.m||0;m+=k;v+=(k*(o.t?(o.c!=null?2:o.t=='cam'?o.L*.05:o.L*.08):15))**2}return m?Math.sqrt(v)/m:0}
+function cgOf(t,w,raw){let m=0,s=[0,0,0];const add=(k,p)=>{m+=k;for(let i=0;i<3;i++)s[i]+=k*(p[i]+t[i])},C=raw?null:cal(),q=C?C.k:1,D=C?C.d:[0,0,0];mass().forEach(([k,p])=>add(k*q,p.map((v,i)=>v+D[i])));if(w&&st.S.cw>0)add(st.S.cw,st.wp);return{m,c:s.map(v=>m?v/m:0)}}
 function solve(){const a=cgOf([0,0,0]),L=[st.S.lim,40,30],t=a.c.map((v,k)=>Math.max(-L[k],Math.min(L[k],-Math.round(v)))),r=a.c.map((v,k)=>v+t[k]),d=Math.hypot(...r);if(d<2||!a.m)return{t,w:0,p:[0,0,0]};const w=Math.max(.05,Math.ceil(a.m*d/st.S.reach*20)/20);return{t,w,p:r.map(v=>-a.m*v/w)}}
 const V=T.Vector3,X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1),rot=(a,d)=>new T.Matrix4().makeRotationAxis(a,d*R);
 function torque(c,m,q){const B=rot(Z,q.lean),BP=B.clone().multiply(rot(Y,-q.pan)),BR=BP.clone().multiply(rot(X,q.roll)),A=BR.clone().multiply(rot(Z,q.tilt)),r=new V(...c).multiplyScalar(.001).applyMatrix4(A),t=new V(r.z*m*G,0,-r.x*m*G);return{pan:t.dot(Y.clone().applyMatrix4(B)),roll:t.dot(X.clone().applyMatrix4(BP)),tilt:t.dot(Z.clone().applyMatrix4(BR)),r}}
@@ -122,7 +119,7 @@ function draw(quiet){const S=st.S,t=[S.x,S.y,S.z],a=cgOf(t,true),q=torque(a.c,a.
     if(miss.length){c='x';b='Weight missing: '+miss.map(o=>o.n).join(', ');x='The result is not right until every weight is filled in.'}
     else if(h.max&&a.m>h.max){c='x';b='Too heavy: '+f(a.m,2)+' kg on a head for '+f(h.max,1)+' kg';x=(D?'Also out of balance: '+D+'. ':'')+x}
     const k=HEADS.find(z=>z[0]==h.n),cc=cam();if(k&&k[3]&&(cc.W>k[3][0]||cc.H>k[3][1]))x+=' Check the fit: this camera body is larger than the '+k[3][0]+' × '+k[3][1]+' mm space of the head.';
-    const v=$('gbV');v.className=c;v.replaceChildren(el('b',{textContent:b}),x+(note?' '+note:''));cv.setAttribute('aria-label','3D view of the head and camera. '+b);last.v=b+'. '+x+(note?' '+note:'');save()}
+    const v=$('gbV');v.className=c;v.replaceChildren(el('b',{textContent:b}),x+(note?' '+note:''));cv.setAttribute('aria-label','3D view of the head and camera. '+b);last.v=b+'. '+x+(note?' '+note:'');save();check()}
   scene(t,a,q)}
 /* ---- 3D ---- */
 const cv=root.querySelector('canvas'),sc=new T.Scene(),eye=new T.PerspectiveCamera(30,1,.1,200),view={a:.38,e:.3};let ren=null;
@@ -167,4 +164,4 @@ $('gbPdf').onclick=()=>{stop();render();pr.replaceChildren(el('h1',{textContent:
   pr.append(tb(['Equipment','Weight','Forward','Up','Right'],st.items.map((o,i)=>[o.n,o.m==null?'missing':f(o.m,2)+' kg',...P[i][1].map(v=>f(v,0)+' mm')]).concat(st.S.cw?[['Counterweight',f(st.S.cw,2)+' kg',...st.wp.map(v=>f(v,0)+' mm')]]:[])),tb(['Plate','Forward','Up','Right'],[['Position',f(st.S.x,0)+' mm',f(st.S.y,0)+' mm',f(st.S.z,0)+' mm']]),tb(last.M.map(m=>m[0]),[last.M.map(m=>m[1])]),el('p',{className:'n',textContent:'Distances are from the middle of the camera body. Starting point only: finish the balance on the head itself, with the motors off.'}));
   const im=pr.querySelector('img');const go=()=>window.print();im.src&&!im.complete?im.onload=go:go()};
 rows();sets('');draw();
-return{show(){render()},hide(){stop()},get state(){return st},set state(v){st=v;fix();rows();draw()},solve,cgOf,known,draw}}
+return{show(){render()},hide(){stop()},get state(){return st},set state(v){st=v;fix();rows();draw()},solve,cgOf,known,draw,torque,mass,get names(){return app}}}
