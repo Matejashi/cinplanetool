@@ -162,7 +162,7 @@ function draw(quiet){const S=st.S,t=[S.x,S.y,S.z],a=cgOf(t,true),q=torque(a.c,a.
   scene(t,a,q)}
 /* ---- 3D ---- */
 const cv=root.querySelector('canvas'),sc=new T.Scene(),eye=new T.PerspectiveCamera(30,1,.1,200),view={a:.38,e:.3};let ren=null;
-try{ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(x){$('gbC').append(el('p',{textContent:'This device cannot show 3D. The numbers still work.',style:'padding:16px'}))}
+try{ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(x){$('gbC').append(el('p',{textContent:'This device cannot show 3D. The numbers still work.',style:'padding:64px 16px 16px'}))}
 sc.add(new T.HemisphereLight(0xffffff,0x8a8f98,2.2));const d1=new T.DirectionalLight(0xffffff,2.4);d1.position.set(5,9,7);const d2=new T.DirectionalLight(0xffffff,.9);d2.position.set(-6,3,-5);sc.add(d1,d2);
 const m_=(c,r=.55,k=.25)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:k}),mt={frame:m_(0x8a9097),dark:m_(0x4c5158),body:m_(0x5d7f9e),lens:m_(0x3a424c),ring:m_(0x6d757f),glass:m_(0x7fb4e6,.1,.1),acc:m_(0x2a9d78),wt:m_(0xf0a020),grey:m_(0x858c94)};
 const u=v=>v/100;
