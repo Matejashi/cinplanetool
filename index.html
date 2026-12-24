@@ -6,7 +6,7 @@
 <title>Cineplanet Tool</title>
 <script>
 /* Always the newest version: compares this page with version.txt and reloads once if it is older. */
-{const V='1073f239ac',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
+{const V='5eea0aed0f',go=first=>{if(/[?&](oobCode|apiKey)=/.test(location.search))return;
  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const u=new URL(location.href);
   if(!/^[0-9a-f]{10}$/.test(t)||t===V||u.searchParams.get('v')===t)return;
   if(!first){const o=document.getElementById('ov'),a=document.activeElement;if(o&&!o.hidden||a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return}
@@ -617,6 +617,9 @@ body.clc #tag,body.gdn #tag{visibility:hidden}
 @media(max-width:900px){#dj,body.cal #dj{left:10px;bottom:61px;height:30px}body.gdn #dj,body.clc #dj{bottom:9px}#djB{padding:0 10px}#dj.on #djQ,#dj.on #djI{display:none}#dj.on{gap:0}body.cal.gated #dj{bottom:9px}}
 
 @media(min-width:901px) and (max-width:1100px){#dj.on #djI{display:none}body.djon #dcb{padding-left:200px!important}}
+/* garden buttons, top to bottom: Morphin', NUKE, Wife */
+#gdMorph{bottom:184px}#gdNuke{bottom:132px}#gdWife{bottom:80px}
+@media(max-width:900px){#gdMorph{top:158px!important;bottom:auto}#gdNuke{top:208px!important;bottom:auto}#gdWife{top:258px!important;bottom:auto}}
 </style>
 <script>
 {
@@ -1092,7 +1095,7 @@ const gdApi={signed:()=>ONLINE&&!!S.uid&&!!S.profile,
   set(v){v.m=Date.now();if(this.signed()){this.mem=v;this.uid=S.uid;S.profile.garden=v;saveProfile(true)}else try{localStorage.setItem(GK,JSON.stringify(v))}catch(e){}},
   now(){return Date.now()+(+window.CP_GDT||0)},get fakeWx(){return window.CP_WX||null},toast,openModal,closeModal};
 async function garden(on){if(!on){GD?.hide();return}if(GD){GD.show();return}if(gdT)return;gdT=1;
-  try{const m=await import('./garden.js?v='+'9164aad0');GD=m.mount($('gdPg'),gdApi);if(document.body.classList.contains('gdn'))GD.show();window.CP.gd=GD}catch(e){console.warn(e);gdT=null;toast('The garden did not load. Check the internet and press Garden again.')}}
+  try{const m=await import('./garden.js?v='+'cf745f30');GD=m.mount($('gdPg'),gdApi);if(document.body.classList.contains('gdn'))GD.show();window.CP.gd=GD}catch(e){console.warn(e);gdT=null;toast('The garden did not load. Check the internet and press Garden again.')}}
 
 /* ---------------- project next to the logo ---------------- */
 function chip(){renderUser();const b=$('projBtn');if(!S.profile){b.innerHTML=`<span class="dot none"></span><span class="pt"><b>Projects</b><small>${ONLINE?'Sign in to see yours':'Open the calendar to start'}</small></span>`;return}
